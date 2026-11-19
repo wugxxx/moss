@@ -304,11 +304,13 @@
   gap: 1px;
   margin-left: auto;
   opacity: 0;
+  pointer-events: none;
   transition: opacity var(--dur);
 }
 .dsec:hover .rte-tb,
 .dsec:focus-within .rte-tb {
   opacity: 1;
+  pointer-events: auto;
 }
 .rte-body {
   padding: 8px 10px;

@@ -60,6 +60,7 @@
 }
 .trow .handle {
   opacity: 0;
+  pointer-events: none;
   cursor: grab;
   color: var(--text-4);
   width: 16px;
@@ -69,6 +70,7 @@
 .trow:hover .handle,
 .trow:focus-within .handle {
   opacity: 1;
+  pointer-events: auto;
 }
 .trow .ttl {
   font-size: var(--fs);

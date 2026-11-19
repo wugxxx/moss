@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { snapshotFixture, taskFixture } from '@moss/test-fixtures';
 import { priorityMeta, priorityWeight, projectStatusMeta, statusMeta } from '../src/core/constants.js';
 import { S, labelColor } from '../src/core/store.js';
+import { taskRow } from '../src/components/task-list.js';
 import { fileInfo } from '../src/ui/helpers.js';
 import { kcard } from '../src/views/board.js';
 import { filesHtml } from '../src/views/files.js';
@@ -65,5 +66,13 @@ describe('render fallbacks for stale workspace references', () => {
     expect(viewOf('purity').hidden).toEqual(hidden);
     expect(viewOf('purity')).not.toHaveProperty('_projHidden');
     expect(viewOf('tasks').mode).toBeUndefined();
+  });
+
+  it('renders the subtask disclosure as a real button', () => {
+    S.ui.sel = new Set();
+    S.ui.openTasks = {};
+    const html = taskRow(taskFixture({ subtasks: [{ id: 'subtask-1', title: 'Child', done: false }] }), [], '18px 30px minmax(220px,1fr) 40px');
+
+    expect(html).toContain('<button type="button" class="ibtn ibtn-xs" data-a="expandRow"');
   });
 });

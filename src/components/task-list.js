@@ -61,7 +61,7 @@ export function taskRow(t, cols, tpl, opt = {}) {
         : `<input type="checkbox" class="check" ${sel ? 'checked' : ''} data-a="selRow" data-id="${esc(t.id)}" aria-label="${tt('tasks.selectTask', { title: t.title })}">`
     }</div>
     <div class="ttl" ${editing ? '' : `data-a="openTask" data-id="${esc(t.id)}"`} data-dbl="editTitle">
-      ${t.subtasks.length ? `<span class="ibtn ibtn-xs" data-a="expandRow" data-id="${esc(t.id)}" aria-label="${open ? tt('tasks.hideSubtasks') : tt('tasks.showSubtasks')}" aria-expanded="${!!open}" style="margin-left:-4px">${ic(open ? 'chevron-down' : 'chevron-right', 13)}</span>` : '<span style="width:18px;flex-shrink:0"></span>'}
+      ${t.subtasks.length ? `<button type="button" class="ibtn ibtn-xs" data-a="expandRow" data-id="${esc(t.id)}" aria-label="${open ? tt('tasks.hideSubtasks') : tt('tasks.showSubtasks')}" aria-expanded="${!!open}" style="margin-left:-4px">${ic(open ? 'chevron-down' : 'chevron-right', 13)}</button>` : '<span style="width:18px;flex-shrink:0"></span>'}
       <span class="key">${esc(t.key)}</span>
       ${editing ? `<input class="inline-in" id="edit-title" data-in="noop" data-blur="commitTitle" data-key-enter="commitTitle" data-id="${esc(t.id)}" value="${esc(t.title)}" aria-label="${tt('tasks.taskTitle')}">` : `<span class="tt">${esc(t.title)}</span>`}
       ${t.recur ? `<span class="meta-mini" data-tip="${tt('tasks.repeats', { value: t.recur.toLowerCase() })}">${ic('repeat', 11)}</span>` : ''}
