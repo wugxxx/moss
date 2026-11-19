@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Task } from '@moss/contracts';
 import { commandContext, LocalWorkspaceClient, MemoryWorkspaceClient } from '@moss/client';
 import { WorkspaceApplication, type WorkspaceCommitContext, type WorkspaceRepository } from '@moss/application';
-import { snapshotFixture, taskFixture } from '@moss/test-fixtures';
+import { projectFixture, snapshotFixture, taskFixture } from '@moss/test-fixtures';
 
 describe('MemoryWorkspaceClient', () => {
   it('creates, patches, archives, and deletes a task through commands', async () => {
@@ -194,6 +194,77 @@ describe('MemoryWorkspaceClient', () => {
     });
     expect(removed.ok).toBe(true);
     expect(await client.query({ type: 'tasks.list' })).toHaveLength(1);
+  });
+
+  it('cleans dependent references when deleting a project', async () => {
+    const snapshot = snapshotFixture();
+    snapshot.projects.push(projectFixture({ id: 'project-2', name: 'Other project' }));
+    snapshot.tasks = [
+      taskFixture({ id: 'task-1', project: 'project-1' }),
+      taskFixture({ id: 'task-2', key: 'PRJ-202', project: 'project-2', deps: ['task-1'] }),
+    ];
+    snapshot.events = [{ id: 'event-1', title: 'Planning', date: '2026-11-02', time: '10:00', project: 'project-1' }];
+    snapshot.savedViews = [{ id: 'view-1', project: 'project-1', name: 'Project view', type: 'list', filters: [] }];
+    snapshot.files = [{ id: 'file-1', project: 'project-1', task: 'task-1', name: 'brief.pdf', type: 'pdf', size: '1 KB', by: 'member-1', at: 1 }];
+    const client = new MemoryWorkspaceClient(snapshot);
+
+    const removed = await client.execute({
+      ...commandContext('workspace-1'),
+      type: 'project.delete',
+      entityId: 'project-1',
+      payload: {},
+    });
+
+    expect(removed.ok).toBe(true);
+    const remaining = client.snapshot();
+    expect(remaining.tasks.map(task => task.id)).toEqual(['task-2']);
+    expect(remaining.tasks[0]?.deps).toEqual([]);
+    expect(remaining.tasks[0]?.revision).toBe(1);
+    expect(remaining.events).toEqual([]);
+    expect(remaining.savedViews).toEqual([]);
+    expect(remaining.files).toEqual([]);
+    expect(remaining.projOrder).not.toContain('project-1');
+  });
+
+  it('normalizes project reorder payloads without dropping projects', async () => {
+    const snapshot = snapshotFixture();
+    snapshot.projects = [
+      projectFixture({ id: 'project-1' }),
+      projectFixture({ id: 'project-2', name: 'Second' }),
+      projectFixture({ id: 'project-3', name: 'Third' }),
+    ];
+    snapshot.projOrder = ['project-1', 'project-2', 'project-3'];
+    const client = new MemoryWorkspaceClient(snapshot);
+
+    const result = await client.execute({
+      ...commandContext('workspace-1'),
+      type: 'project.reorder',
+      payload: { orderedIds: ['project-3', 'project-3', 'missing', 'project-1'] },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(client.snapshot().projOrder).toEqual(['project-3', 'project-1', 'project-2']);
+  });
+
+  it('advances the command revision for workspace-level changes', async () => {
+    const snapshot = snapshotFixture();
+    snapshot.tasks[0]!.revision = 5;
+    snapshot.projects[0]!.revision = 5;
+    const client = new MemoryWorkspaceClient(snapshot);
+
+    const first = await client.execute({
+      ...commandContext('workspace-1'),
+      type: 'label.create',
+      payload: { label: { id: 'first', name: 'First', color: 'blue' } },
+    });
+    const second = await client.execute({
+      ...commandContext('workspace-1'),
+      type: 'label.create',
+      payload: { label: { id: 'second', name: 'Second', color: 'green' } },
+    });
+
+    expect(first.ok && first.revision).toBe(6);
+    expect(second.ok && second.revision).toBe(7);
   });
 
   it('hides an archived project and its tasks without changing task archive state', async () => {
@@ -556,5 +627,31 @@ describe('MemoryWorkspaceClient batch rollback', () => {
 
     expect(results.at(-1)?.ok).toBe(false);
     expect(client.snapshot().tasks[0]?.title).toBe('Test task');
+  });
+
+  it('does not cache results from rolled-back batch commands', async () => {
+    const client = new MemoryWorkspaceClient(snapshotFixture());
+    const context = commandContext('workspace-1');
+    const first = {
+      ...context,
+      clientCommandId: 'batch-first',
+      type: 'task.patch' as const,
+      entityId: 'task-1',
+      payload: { patch: { title: 'Should apply on replay' } },
+    };
+    await client.executeBatch([
+      first,
+      {
+        ...context,
+        clientCommandId: 'batch-missing',
+        type: 'task.patch',
+        entityId: 'missing',
+        payload: { patch: { title: 'Missing' } },
+      },
+    ]);
+
+    expect(client.snapshot().tasks[0]?.title).toBe('Test task');
+    expect((await client.execute(first)).ok).toBe(true);
+    expect(client.snapshot().tasks[0]?.title).toBe('Should apply on replay');
   });
 });
