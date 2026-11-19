@@ -3,7 +3,7 @@
    ===================================================================== */
 import { ago, esc, relDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PR, PSTAT, ST } from '../core/constants.js';
+import { PR, PSTAT, ST, priorityMeta, statusMeta } from '../core/constants.js';
 import { S, commentsOf, isOver, pColor, proj, task } from '../core/store.js';
 import { dueHtml, empty, lbl, prIcon, prPill, stIcon, stPill } from '../ui/helpers.js';
 import { fxc } from '../shell/render.js';
@@ -28,7 +28,7 @@ export const LCOLS = {
   },
 };
 export function cellStatus(t) {
-  return `<button class="pillbtn" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="${tt('common.status')}: ${ST[t.status].name}">${stPill(t.status)}</button>`;
+  return `<button class="pillbtn" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="${tt('common.status')}: ${statusMeta(t.status).name}">${stPill(t.status)}</button>`;
 }
 export function cellPrio(t) {
   return `<button class="pillbtn ${t.priority === 'none' ? 'empty' : ''}" data-a="pop" data-pop="priority" data-id="${t.id}" aria-label="${tt('common.priority')}">${prPill(t.priority)}</button>`;
@@ -193,10 +193,10 @@ export function miniRow(t, opt = {}) {
   const p = proj(t.project);
   return `<div class="mini ${t.status === 'done' ? 'done' : ''}${fxc('done', t.id)}${fxc('added', t.id)}" data-a="openTask" data-id="${esc(t.id)}" data-ctx="task" role="button" tabindex="0">
     <input type="checkbox" class="check round" ${t.status === 'done' ? 'checked' : ''} data-a="toggleDone" data-id="${esc(t.id)}" aria-label="${tt('tasks.completeTask', { title: t.title })}">
-    <span data-tip="${ST[t.status].name}">${stIcon(t.status)}</span>
+    <span data-tip="${statusMeta(t.status).name}">${stIcon(t.status)}</span>
     <span class="tt">${esc(t.title)}</span>
-    ${opt.noProj ? '' : `<span class="pj hide-m"><span class="pdot" style="--c:${pColor(p)}"></span><span class="trunc">${esc(p.name)}</span></span>`}
-    <span data-tip="${esc(tt('common.priority') + ': ' + PR[t.priority].name)}">${prIcon(t.priority)}</span>
+    ${opt.noProj ? '' : `<span class="pj hide-m"><span class="pdot" style="--c:${pColor(p)}"></span><span class="trunc">${esc(p?.name ?? '')}</span></span>`}
+    <span data-tip="${esc(tt('common.priority') + ': ' + priorityMeta(t.priority).name)}">${prIcon(t.priority)}</span>
     <span style="width:74px;text-align:right" class="hide-m">${dueHtml(t, false)}</span>
   </div>`;
 }

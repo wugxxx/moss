@@ -1,7 +1,7 @@
 /* ---------- small render helpers ---------- */
 import { TODAY, diffD, esc, parse, relDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PR, PSTAT, ST } from '../core/constants.js';
+import { priorityMeta, projectStatusMeta, statusMeta } from '../core/constants.js';
 import { label, labelColor, labelName, mem, pColor } from '../core/store.js';
 import { t } from '../i18n/index.js';
 
@@ -34,18 +34,21 @@ export function prIcon(p, s = 14) {
     return `<svg width="${s}" height="${s}" viewBox="0 0 14 14" aria-hidden="true" style="flex-shrink:0;display:block"><rect x="1" y="1" width="12" height="12" rx="3" fill="var(--red)"/><path d="M7 3.8v4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="10.1" r=".95" fill="#fff"/></svg>`;
   if (!p || p === 'none')
     return `<svg width="${s}" height="${s}" viewBox="0 0 14 14" aria-hidden="true" style="flex-shrink:0;display:block"><path d="M2.5 7h2M6 7h2M9.5 7h2" stroke="var(--text-3)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-  const w = PR[p].w;
+  const w = priorityMeta(p).w;
   const bar = (x, h, on) => `<rect x="${x}" y="${12 - h}" width="2.6" height="${h}" rx="1" fill="${on ? 'var(--text-2)' : 'var(--border-strong)'}"/>`;
   return `<svg width="${s}" height="${s}" viewBox="0 0 14 14" aria-hidden="true" style="flex-shrink:0;display:block">${bar(1.8, 4.5, w >= 1)}${bar(5.7, 7.5, w >= 2)}${bar(9.6, 10.5, w >= 3)}</svg>`;
 }
-export const stPill = st => `${stIcon(st)}<span>${ST[st].name}</span>`;
-export const prPill = p => `${prIcon(p)}<span>${PR[p || 'none'].name}</span>`;
+export const stPill = st => `${stIcon(st)}<span>${statusMeta(st).name}</span>`;
+export const prPill = p => `${prIcon(p)}<span>${priorityMeta(p).name}</span>`;
 export const lbl = id => {
   const item = label(id);
   return item ? `<span class="lbl" style="--c:${labelColor(item)}"><i></i>${esc(labelName(item))}</span>` : '';
 };
 export const pIcon = (p, cls = '', s = 15) => `<span class="picon ${cls}" style="--c:${pColor(p)}">${ic(p.icon, s)}</span>`;
-export const pStatus = s => `<span class="pstatus" style="--c:${PSTAT[s].c}"><i></i>${PSTAT[s].name}</span>`;
+export const pStatus = s => {
+  const meta = projectStatusMeta(s);
+  return `<span class="pstatus" style="--c:${meta.c}"><i></i>${meta.name}</span>`;
+};
 export function dueHtml(taskRecord, withIcon = true) {
   if (!taskRecord.due) return '';
   const n = diffD(parse(taskRecord.due), TODAY);
@@ -137,13 +140,14 @@ export function fileType(name) {
   if (['js', 'ts', 'json', 'html', 'css', 'py'].includes(e)) return 'code';
   return 'other';
 }
+export const fileInfo = type => FT[type] || FT.other;
 export function fsize(b) {
   if (b < 1024) return b + ' B';
   if (b < 1048576) return Math.round(b / 1024) + ' KB';
   return (b / 1048576).toFixed(1) + ' MB';
 }
 export function filePrev(f) {
-  const typeInfo = FT[f.type] || FT.other;
+  const typeInfo = fileInfo(f.type);
   let art;
   if (f.type === 'img')
     art = `<div class="art" style="padding:0;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,${typeInfo.c} 35%,var(--surface)),color-mix(in srgb,${typeInfo.c} 10%,var(--surface)))"><svg viewBox="0 0 100 60" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M0 60 L30 28 L52 46 L70 32 L100 58 L100 60Z" fill="color-mix(in srgb,${typeInfo.c} 45%,var(--surface))"/><circle cx="76" cy="16" r="7" fill="color-mix(in srgb,${typeInfo.c} 30%,var(--surface))"/></svg></div>`;

@@ -9,12 +9,14 @@ import { t as tr } from '../i18n/index.js';
 
 A.restoreTask = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   void runCommand('task.restore', {}, t.id).then(result => {
     if (result) toast(tr('toast.restoredTask', { title: t.title }), { action: tr('common.open'), onAction: () => A.openTask({ dataset: { id: t.id } }) });
   });
 };
 A.purgeTask = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   confirmDlg({
     title: tr('toast.permanentlyDeleteTaskQuestion'),
     body: tr('toast.permanentlyDeleteTaskBody', { title: t.title }),

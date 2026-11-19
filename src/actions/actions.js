@@ -2,7 +2,7 @@
    ACTIONS · INPUT HANDLERS · DRAG & DROP · KEYBOARD · INIT
    ===================================================================== */
 import { $, $$, TODAY, addD, dOff, esc, iso, parse, sanitizeHtml, uid } from '../core/utils.js';
-import { PR, PSTAT } from '../core/constants.js';
+import { priorityMeta, projectStatusMeta } from '../core/constants.js';
 import { seed } from '../data/seed.js';
 import {
   D,
@@ -294,7 +294,10 @@ A.popPick = el => {
   }
   if (p.type === 'pstatus') {
     const pr = proj(p.id);
-    void runCommand('project.patch', { patch: { status: v } }, pr.id).then(() => toast(tr('toast.projectMarked', { project: pr.name, status: PSTAT[v].name })));
+    if (!pr) return;
+    void runCommand('project.patch', { patch: { status: v } }, pr.id).then(() =>
+      toast(tr('toast.projectMarked', { project: pr.name, status: projectStatusMeta(v).name })),
+    );
     S.ui.pop = null;
     return;
   }
@@ -306,13 +309,14 @@ A.popPick = el => {
   const patch = { [field]: v };
   if (field === 'due' && v && p.id !== '__form') {
     const t = task(p.id);
-    if (t.start && t.start > v) patch.start = v;
+    if (t?.start && t.start > v) patch.start = v;
   }
   updateTask(p.id, patch);
 };
 A.popToggleLabel = el => {
   const p = S.ui.pop;
   const t = tgt(p);
+  if (!t) return;
   const v = el.dataset.v;
   const nextLabels = t.labels.includes(v) ? t.labels.filter(x => x !== v) : [...t.labels, v];
   updateTask(p.id, { labels: nextLabels });
@@ -320,6 +324,7 @@ A.popToggleLabel = el => {
 A.popToggleDep = el => {
   const p = S.ui.pop;
   const t = task(p.id);
+  if (!t) return;
   const v = el.dataset.v;
   updateTask(p.id, { deps: t.deps.includes(v) ? t.deps.filter(x => x !== v) : [...t.deps, v] });
 };
@@ -373,6 +378,8 @@ A.projUp = el => A._projMove(el, -1);
 A.projDown = el => A._projMove(el, 1);
 A._projMove = (el, d) => {
   const vis = visibleProjects().map(p => p.id);
+  const movedProject = proj(el.dataset.id);
+  if (!movedProject) return;
   const i = vis.indexOf(el.dataset.id);
   const j = i + d;
   if (j < 0 || j >= vis.length) return;
@@ -382,7 +389,7 @@ A._projMove = (el, d) => {
   [o[a], o[b]] = [o[b], o[a]];
   S.ui.pop = null;
   void runCommand('project.reorder', { orderedIds: o }).then(() =>
-    toast(tr('toast.movedProject', { project: proj(el.dataset.id).name, direction: d < 0 ? tr('toast.up') : tr('toast.down') }), { ms: 1600 }),
+    toast(tr('toast.movedProject', { project: movedProject.name, direction: d < 0 ? tr('toast.up') : tr('toast.down') }), { ms: 1600 }),
   );
 };
 A.toggleDrawerFull = () => {
@@ -420,6 +427,7 @@ A.snoozeTask = el => {
 };
 A.toggleFavTask = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const wasFav = t.fav;
   void runCommand('task.patch', { patch: { fav: !wasFav } }, t.id).then(result => {
     if (result) toast(wasFav ? tr('toast.favoriteRemoved') : tr('toast.favoriteAdded'), { ms: 1800 });
@@ -428,6 +436,7 @@ A.toggleFavTask = el => {
 };
 A.toggleFavProj = el => {
   const p = proj(el.dataset.id);
+  if (!p) return;
   const wasFav = p.fav;
   void runCommand('project.patch', { patch: { fav: !wasFav } }, p.id).then(result => {
     if (result) toast(wasFav ? tr('toast.favoriteRemoved') : tr('toast.favoriteAddedProject', { project: p.name }), { ms: 1800 });
@@ -438,6 +447,7 @@ A.copyText = el => copy(el.dataset.text, tr('common.copied'));
 A.dupTask = el => {
   const t = task(el.dataset.id);
   S.ui.pop = null;
+  if (!t) return;
   void duplicateTask(t);
 };
 async function duplicateTask(t) {
@@ -476,6 +486,7 @@ async function duplicateTask(t) {
 }
 A.archiveTask = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const snap = snapshot();
   S.ui.pop = null;
   if (S.ui.drawer === t.id) S.ui.drawer = null;
@@ -620,6 +631,12 @@ A.submitTask = async () => {
     $('#f-title')?.focus();
     return;
   }
+  const editing = m.edit ? task(m.edit) : null;
+  if (m.edit && !editing) {
+    S.ui.modals.pop();
+    render();
+    return;
+  }
   S.ui.errors = {};
   S.ui.taskSaving = true;
   const pendingFiles = [...f.files];
@@ -654,7 +671,7 @@ A.submitTask = async () => {
     subtasks: f.subtasks,
   };
   if (m.edit) {
-    const t = task(m.edit);
+    const t = editing;
     const patch = { ...base };
     if (
       f.desc !==
@@ -813,7 +830,8 @@ DBL._commitTitle = el => {
   if (!c) return;
   S.ui.editCell = null;
   const v = el.value.trim();
-  if (v && v !== task(c.id).title) updateTask(c.id, { title: v });
+  const current = task(c.id);
+  if (v && current && v !== current.title) updateTask(c.id, { title: v });
   else render();
 };
 DBL.editCell = el => {
@@ -850,7 +868,9 @@ KEY.blur = el => el.blur();
 /* subtasks */
 A.toggleSub = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const s = t.subtasks.find(x => x.id === el.dataset.sid);
+  if (!s) return;
   if (!s.done) fxSet({ done: s.id });
   void runCommand(
     'task.patch',
@@ -864,6 +884,7 @@ A.toggleSub = el => {
 };
 A.rmSub = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   void runCommand(
     'task.patch',
     {
@@ -874,6 +895,7 @@ A.rmSub = el => {
 };
 KEY.addSub = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const v = el.value.trim();
   if (!v) return;
   const nid = uid('s');
@@ -896,6 +918,7 @@ A.expandRow = el => {
 /* attachments */
 A.rmAttach = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const f = t.attachments.find(a => a.id === el.dataset.aid);
   if (!f) return;
   void runCommand('file.delete', {}, f.id).then(async result => {
@@ -906,7 +929,9 @@ A.rmAttach = el => {
 };
 A.filePreview = el => {
   const t = task(el.dataset.tid);
+  if (!t) return;
   const f = t.attachments.find(a => a.id === el.dataset.aid);
+  if (!f) return;
   openModal({ type: 'filePreview', file: f, tid: t.id });
 };
 A.previewFile = el => {
@@ -1060,7 +1085,7 @@ document.addEventListener('mousedown', e => {
   const ed = $('#d-desc');
   if (ed) {
     const t = task(ed.dataset.rte);
-    scheduleDescriptionSave(t.id, sanitizeHtml(ed.innerHTML));
+    if (t) scheduleDescriptionSave(t.id, sanitizeHtml(ed.innerHTML));
   }
 });
 document.addEventListener('input', e => {
@@ -1260,6 +1285,7 @@ A.saveViewSubmit = () => {
 A.renameView = el => {
   const v = D().savedViews.find(x => x.id === el.dataset.id);
   S.ui.pop = null;
+  if (!v) return;
   openModal({
     type: 'prompt',
     title: tr('modals.renameView'),
@@ -1277,6 +1303,7 @@ A.renameView = el => {
 A.delView = el => {
   const v = D().savedViews.find(x => x.id === el.dataset.id);
   S.ui.pop = null;
+  if (!v) return;
   void runCommand('savedView.delete', {}, v.id).then(result => {
     if (!result) return;
     if (S.ui.params.tab === 'v:' + v.id) go('project', { id: v.project, tab: 'list' }, { tab: true });
@@ -1329,7 +1356,7 @@ A.colArchive = () => {
   });
 };
 A.colSortPrio = el => {
-  const ts = colTasks(S.ui.pop.key, el.dataset.id).sort((a, b) => PR[b.priority].w - PR[a.priority].w);
+  const ts = colTasks(S.ui.pop.key, el.dataset.id).sort((a, b) => priorityMeta(b.priority).w - priorityMeta(a.priority).w);
   const base = Math.min(...ts.map(t => t.order));
   S.ui.pop = null;
   void runCommand('task.batchMove', {
@@ -1494,12 +1521,13 @@ A.clearProjFilters = () => {
   render();
 };
 A.newProject = () => {
+  const owner = me();
   S.ui.pform = {
     name: '',
     desc: '',
     icon: 'folder',
     color: 'indigo',
-    team: me().team,
+    team: owner?.team || '',
     lead: D().me,
     start: dOff(0),
     due: dOff(30),
@@ -1513,6 +1541,7 @@ A.newProject = () => {
 A.editProject = el => {
   const p = proj(el.dataset.id);
   S.ui.pop = null;
+  if (!p) return;
   S.ui.pform = {
     name: p.name,
     desc: p.desc,
@@ -1588,6 +1617,7 @@ A.submitProject = () => {
   }
   if (m.edit) {
     const p = proj(m.edit);
+    if (!p) return;
     S.ui.modals.pop();
     void runCommand(
       'project.patch',
@@ -1642,6 +1672,7 @@ A.submitProject = () => {
 A.dupProject = el => {
   const p = proj(el.dataset.id);
   S.ui.pop = null;
+  if (!p) return;
   const originalTasks = tasksOf(p.id).map(t => ({
     title: t.title,
     status: 'todo',
@@ -1673,6 +1704,7 @@ A.dupProject = el => {
 };
 A.archiveProject = el => {
   const p = proj(el.dataset.id);
+  if (!p) return;
   const taskCount = D().tasks.filter(t => t.project === p.id).length;
   S.ui.pop = null;
   confirmDlg({
@@ -1692,6 +1724,7 @@ A.archiveProject = el => {
 };
 A.restoreProject = el => {
   const p = proj(el.dataset.id);
+  if (!p) return;
   void runCommand('project.restore', {}, p.id).then(result => {
     if (result) toast(tr('toast.projectRestored', { project: p.name }));
   });
@@ -1699,6 +1732,7 @@ A.restoreProject = el => {
 A.delProject = el => {
   const p = proj(el.dataset.id);
   S.ui.pop = null;
+  if (!p) return;
   const n = tasksOf(p.id).length;
   const attachments = D()
     .files.filter(f => f.project === p.id)
@@ -1737,6 +1771,7 @@ IN.fileSort = el => {
 A.renameFile = el => {
   const f = D().files.find(x => x.id === el.dataset.id);
   S.ui.pop = null;
+  if (!f) return;
   openModal({
     type: 'prompt',
     title: tr('modals.renameFile'),
@@ -1798,6 +1833,7 @@ async function duplicateFile(f) {
 A.delFile = el => {
   const f = D().files.find(x => x.id === el.dataset.id);
   S.ui.pop = null;
+  if (!f) return;
   confirmDlg({
     title: tr('modals.confirmDeleteFile'),
     body: tr('modals.confirmDeleteFileBody', {

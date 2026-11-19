@@ -162,6 +162,7 @@ export function popHtml(p) {
       );
       break;
     case 'deps': {
+      if (!t) break;
       const cands = D().tasks.filter(x => x.project === t.project && x.id !== t.id && !x.archived);
       inner = popList(
         cands.map(x => ({ id: x.id, name: `${x.key}  ${x.title}`, html: stIcon(x.status), on: t.deps.includes(x.id), act: 'popToggleDep' })),
@@ -183,6 +184,7 @@ export function popHtml(p) {
     }
     case 'pstatus': {
       const pr = proj(p.id);
+      if (!pr) break;
       inner = popList(
         Object.entries(PSTAT).map(([k, v]) => ({
           id: k,

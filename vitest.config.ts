@@ -1,7 +1,9 @@
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { lucideSubset } from './scripts/lucide-subset.mjs';
 
 export default defineConfig({
+  plugins: [lucideSubset()],
   resolve: {
     alias: {
       '@moss/contracts': fileURLToPath(new URL('./packages/contracts/src/index.ts', import.meta.url)),

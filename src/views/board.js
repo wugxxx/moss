@@ -1,7 +1,7 @@
 /* ---------- BOARD ---------- */
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PR, STATUSES } from '../core/constants.js';
+import { STATUSES, priorityMeta } from '../core/constants.js';
 import { S, pColor, proj } from '../core/store.js';
 import { dueHtml, lbl, prIcon, progBar, stIcon } from '../ui/helpers.js';
 import { fxc } from '../shell/render.js';
@@ -16,9 +16,9 @@ export function kcard(t, opt = {}) {
     <div class="top">${t.status === 'done' ? `<span class="done-ic" style="margin:2px 7px 0 0;display:inline-flex" aria-label="${tr('vocab.status.done')}">${stIcon('done', 14)}</span>` : ''}<div class="title">${esc(t.title)}</div></div>
     ${t.subtasks.length ? `<div class="subp">${ic('list-checks', 12)}<span class="num">${sd}/${t.subtasks.length}</span>${progBar(Math.round((sd / t.subtasks.length) * 100), sd === t.subtasks.length ? 'green' : '')}</div>` : ''}
     <div class="meta">
-      ${opt.showProj ? `<span class="m" data-tip="${esc(p.name)}"><span class="pdot" style="--c:${pColor(p)}"></span></span>` : ''}
+      ${opt.showProj ? `<span class="m" data-tip="${esc(p?.name ?? '')}"><span class="pdot" style="--c:${pColor(p)}"></span></span>` : ''}
       <span class="key">${t.key}</span>
-      <button class="m" data-a="pop" data-pop="priority" data-id="${esc(t.id)}" data-tip="${esc(PR[t.priority].name)}" aria-label="${tr('common.priority')}: ${esc(PR[t.priority].name)}">${prIcon(t.priority, 13)}</button>
+      <button class="m" data-a="pop" data-pop="priority" data-id="${esc(t.id)}" data-tip="${esc(priorityMeta(t.priority).name)}" aria-label="${tr('common.priority')}: ${esc(priorityMeta(t.priority).name)}">${prIcon(t.priority, 13)}</button>
       ${t.due ? `<button class="m" data-a="pop" data-pop="date" data-field="due" data-id="${esc(t.id)}" aria-label="${tr('common.dueDate')}">${dueHtml(t)}</button>` : ''}
       ${t.recur ? `<span class="m" data-tip="${tr('tasks.repeats', { value: t.recur.toLowerCase() })}">${ic('repeat', 12)}</span>` : ''}
       ${ac ? `<span class="m" aria-label="${esc(tr('common.attachmentsCount', { count: ac }))}">${ic('paperclip', 12)}${ac}</span>` : ''}

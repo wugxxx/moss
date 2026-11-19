@@ -2,7 +2,7 @@
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { D, S, allTasks, pColor, proj, visibleProjects } from '../core/store.js';
-import { FT, empty, hl, pIcon, pStatus, stIcon } from '../ui/helpers.js';
+import { empty, fileInfo, hl, pIcon, pStatus, stIcon } from '../ui/helpers.js';
 import { t } from '../i18n/index.js';
 
 export function searchAll(q, includeArchived = S.ui.searchArchived) {
@@ -67,7 +67,7 @@ export function pageSearch() {
         r.files
           .map(
             file =>
-              `<div class="mini" data-a="go" data-r="project" data-id="${esc(file.project)}" data-tab="files"><span class="ftype" style="--c:${FT[file.type].c}">${ic(FT[file.type].i, 14)}</span><span class="tt">${hl(file.name, q)}</span><span class="faint" style="font-size:12px">${esc(file.size)} · ${esc(proj(file.project)?.name ?? '')}</span></div>`,
+              `<div class="mini" data-a="go" data-r="project" data-id="${esc(file.project)}" data-tab="files"><span class="ftype" style="--c:${fileInfo(file.type).c}">${ic(fileInfo(file.type).i, 14)}</span><span class="tt">${hl(file.name, q)}</span><span class="faint" style="font-size:12px">${esc(file.size)} · ${esc(proj(file.project)?.name ?? '')}</span></div>`,
           )
           .join(''),
       );
