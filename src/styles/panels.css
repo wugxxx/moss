@@ -51,6 +51,7 @@
   justify-content: center;
   gap: 3px;
   padding: 6px 24px;
+  text-align: left;
 }
 .home-stat:first-child {
   padding-left: 0;

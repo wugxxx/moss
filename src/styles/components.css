@@ -152,6 +152,16 @@
   opacity: 0.4;
   pointer-events: none;
 }
+.check:disabled,
+.toggle:disabled,
+.radio:disabled,
+.select:disabled,
+.textarea:disabled,
+.pillbtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);

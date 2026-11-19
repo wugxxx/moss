@@ -335,12 +335,17 @@ svg.logo {
 }
 .sitem .hov {
   margin-left: auto;
-  display: none;
-}
-.sitem:hover .hov {
   display: flex;
+  opacity: 0;
+  pointer-events: none;
 }
-.sitem:hover .sdot {
+.sitem:hover .hov,
+.sitem:focus-within .hov {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sitem:hover .sdot,
+.sitem:focus-within .sdot {
   display: none;
 }
 .sitem.drop-before::before {
