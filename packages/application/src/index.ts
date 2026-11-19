@@ -330,7 +330,11 @@ function applyTaskPatch(task: Task, patch: TaskPatch, snapshot: WorkspaceSnapsho
 }
 
 export class WorkspaceApplication {
-  constructor(private readonly repository: WorkspaceRepository) {}
+  private lastRevision: number;
+
+  constructor(private readonly repository: WorkspaceRepository) {
+    this.lastRevision = revision(repository.snapshot());
+  }
 
   snapshot(): WorkspaceSnapshot {
     return structuredClone(this.repository.snapshot());
@@ -349,13 +353,15 @@ export class WorkspaceApplication {
         const previous = this.repository.snapshot();
         const snapshot = structuredClone(previous);
         const affected = this.apply(snapshot, command);
+        const nextRevision = Math.max(this.lastRevision + 1, revision(snapshot));
         const result: CommandResult = {
           ok: true,
           commandId: command.clientCommandId,
           affected,
-          revision: revision(snapshot),
+          revision: nextRevision,
         };
         this.repository.commit({ command, previous, snapshot, result });
+        this.lastRevision = nextRevision;
         return result;
       });
     } catch (error) {
@@ -375,12 +381,10 @@ export class WorkspaceApplication {
   }
 
   commandReceipt(command: WorkspaceCommand): CommandReceipt {
-    return (
-      this.repository.findCommandReceipt(command.clientCommandId) ?? {
-        result: this.execute(command),
-        revision: revision(this.snapshot()),
-      }
-    );
+    const receipt = this.repository.findCommandReceipt(command.clientCommandId);
+    if (receipt) return receipt;
+    const result = this.execute(command);
+    return { result, revision: result.ok ? result.revision : this.lastRevision };
   }
 
   executeBatch(commands: WorkspaceCommand[]): CommandResult[] {
@@ -580,8 +584,26 @@ export class WorkspaceApplication {
         return { type: 'project', ids: [command.entityId] };
       }
       case 'project.reorder': {
-        snapshot.projOrder = [...command.payload.orderedIds];
-        return { type: 'project', ids: command.payload.orderedIds };
+        const projectIds = new Set(snapshot.projects.map(project => project.id));
+        const ordered: EntityId[] = [];
+        const seen = new Set<EntityId>();
+        for (const id of command.payload.orderedIds) {
+          if (!projectIds.has(id) || seen.has(id)) continue;
+          seen.add(id);
+          ordered.push(id);
+        }
+        for (const id of snapshot.projOrder) {
+          if (!projectIds.has(id) || seen.has(id)) continue;
+          seen.add(id);
+          ordered.push(id);
+        }
+        for (const project of snapshot.projects) {
+          if (seen.has(project.id)) continue;
+          seen.add(project.id);
+          ordered.push(project.id);
+        }
+        snapshot.projOrder = ordered;
+        return { type: 'project', ids: ordered };
       }
       case 'project.archive': {
         const project = projectById(snapshot, command.entityId);
@@ -596,9 +618,20 @@ export class WorkspaceApplication {
       case 'project.delete': {
         const project = projectById(snapshot, command.entityId);
         const taskIds = new Set(snapshot.tasks.filter(task => task.project === project.id).map(task => task.id));
-        snapshot.tasks = snapshot.tasks.filter(task => !taskIds.has(task.id));
+        snapshot.tasks = snapshot.tasks
+          .filter(task => !taskIds.has(task.id))
+          .map(task =>
+            task.deps.some(id => taskIds.has(id))
+              ? touchTask({
+                  ...task,
+                  deps: task.deps.filter(id => !taskIds.has(id)),
+                })
+              : task,
+          );
         snapshot.comments = snapshot.comments.filter(comment => !taskIds.has(comment.task));
-        snapshot.files = snapshot.files.filter(file => file.project !== project.id);
+        snapshot.files = snapshot.files.filter(file => file.project !== project.id && (!file.task || !taskIds.has(file.task)));
+        snapshot.events = snapshot.events.filter(event => event.project !== project.id);
+        snapshot.savedViews = snapshot.savedViews.filter(view => view.project !== project.id);
         snapshot.projects = snapshot.projects.filter(item => item.id !== project.id);
         snapshot.projOrder = snapshot.projOrder.filter(id => id !== project.id);
         return { type: 'project', ids: [project.id] };

@@ -34,7 +34,7 @@ class MemoryRepository implements WorkspaceRepository {
   commit({ snapshot, result }: WorkspaceCommitContext): void {
     this.current = normalizeSnapshot(snapshot);
     this.commandResults.set(result.commandId, structuredClone(result));
-    this.commandRevisions.set(result.commandId, revisionOf(this.current));
+    this.commandRevisions.set(result.commandId, result.ok ? result.revision : 0);
   }
 
   atomic<T>(run: () => T): T {
@@ -42,12 +42,20 @@ class MemoryRepository implements WorkspaceRepository {
   }
 
   atomicBatch<T>(run: () => T): T {
-    return run();
+    const snapshot = this.current;
+    const results = new Map(this.commandResults);
+    const revisions = new Map(this.commandRevisions);
+    try {
+      return run();
+    } catch (error) {
+      this.current = snapshot;
+      this.commandResults.clear();
+      this.commandRevisions.clear();
+      for (const [id, result] of results) this.commandResults.set(id, result);
+      for (const [id, revision] of revisions) this.commandRevisions.set(id, revision);
+      throw error;
+    }
   }
-}
-
-function revisionOf(snapshot: WorkspaceSnapshot): number {
-  return Math.max(0, ...snapshot.tasks.map(task => task.revision), ...snapshot.projects.map(project => project.revision));
 }
 
 export class MemoryWorkspaceClient implements WorkspaceClient {
