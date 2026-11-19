@@ -98,11 +98,12 @@ export function taskViewBody(type, ts, key, p) {
     `<button class="btn btn-secondary btn-sm" data-a="clearFilters" data-key="${key}">${t('common.clearFilters')}</button>`,
   );
   if (type === 'board') return viewToolbar(key, { group: false }) + (noTasks ? emptyAll : boardHtml(ts, key, { project: p.id }));
-  if (type === 'list')
-    return (
-      viewToolbar(key) +
-      `<div class="list-wrap">${noTasks ? emptyAll : !ts.length ? emptyFilter : listHtml(groupTasks(ts, v.group), key, { project: p.id })}</div>`
-    );
+  if (type === 'list') {
+    let body = emptyFilter;
+    if (noTasks) body = emptyAll;
+    else if (ts.length) body = listHtml(groupTasks(ts, v.group), key, { project: p.id });
+    return viewToolbar(key) + `<div class="list-wrap">${body}</div>`;
+  }
   if (type === 'table') return viewToolbar(key, { cols: true }) + (noTasks ? emptyAll : tableHtml(ts, key, p));
   if (type === 'calendar') return viewToolbar(key, { group: false }) + calendarHtml(ts, { key, project: p.id, events: true });
   if (type === 'timeline') return viewToolbar(key, { group: false, extra: tlControls(key) }) + timelineHtml(ts, key, p);

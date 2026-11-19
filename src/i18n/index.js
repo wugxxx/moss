@@ -35,19 +35,39 @@ function lookup(messages, key) {
   return key.split('.').reduce((value, part) => value?.[part], messages);
 }
 
-function interpolate(value, params) {
-  return value.replace(/\{(\w+)\}/g, (_, key) => (params[key] == null ? `{${key}}` : String(params[key])));
+function isNil(value) {
+  return value === null || value === undefined;
 }
 
-export function t(key, params = {}, fallback = null) {
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
+function interpolate(value, params, escapeValues) {
+  return value.replace(/\{(\w+)\}/g, (_, key) => {
+    if (isNil(params[key])) return `{${key}}`;
+    const text = String(params[key]);
+    return escapeValues ? escapeHtml(text) : text;
+  });
+}
+
+function format(key, params, fallback, escapeValues) {
   let value = lookup(LOCALES[locale].messages, key);
-  if (value == null) value = lookup(LOCALES.en.messages, key);
+  if (isNil(value)) value = lookup(LOCALES.en.messages, key);
   if (value && typeof value === 'object') {
-    const category = params.count == null ? 'other' : pluralRules.select(Number(params.count));
+    const category = isNil(params.count) ? 'other' : pluralRules.select(Number(params.count));
     value = value[category] ?? value.other ?? value.one;
   }
   if (typeof value !== 'string') return fallback ?? key;
-  return interpolate(value, params);
+  return interpolate(value, params, escapeValues);
+}
+
+export function t(key, params = {}, fallback = null) {
+  return format(key, params, fallback, true);
+}
+
+export function tHtml(key, params = {}, fallback = null) {
+  return format(key, params, fallback, false);
 }
 
 export function localeTag() {

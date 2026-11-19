@@ -1,11 +1,11 @@
 /* ---------------- MODALS ---------------- */
-import { $$, MOD, ago, esc, fmtDate } from '../core/utils.js';
+import { $$, MOD, ago, decodeEntities, esc, fmtDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { LABEL_COLORS, PCOLORS, PICONS } from '../core/constants.js';
 import { D, S, pColor, proj, task } from '../core/store.js';
 import { FT, filePrev, lbl, prPill, stPill } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
-import { t as tr } from '../i18n/index.js';
+import { t as tr, tHtml } from '../i18n/index.js';
 
 export function openModal(m) {
   S.ui.modalOpeners = S.ui.modalOpeners || [];
@@ -43,7 +43,7 @@ export function modalHtml(m) {
     case 'prompt':
       return wrap(
         'sm',
-        `${H(m.title)}<form class="modal-b" data-submit="promptSubmit"><div class="field"><label class="label" for="prompt-in">${esc(m.label)}</label><input class="input" id="prompt-in" value="${esc(m.value || '')}" autofocus></div></form><div class="modal-f"><span class="sp"></span><button class="btn btn-secondary" data-a="closeModal">${tr('common.cancel')}</button><button class="btn btn-primary" data-a="promptSubmit">${esc(m.ok || tr('common.save'))}</button></div>`,
+        `${H(esc(decodeEntities(m.title)))}<form class="modal-b" data-submit="promptSubmit"><div class="field"><label class="label" for="prompt-in">${esc(m.label)}</label><input class="input" id="prompt-in" value="${esc(m.value || '')}" autofocus></div></form><div class="modal-f"><span class="sp"></span><button class="btn btn-secondary" data-a="closeModal">${tr('common.cancel')}</button><button class="btn btn-primary" data-a="promptSubmit">${esc(m.ok || tr('common.save'))}</button></div>`,
       );
     case 'shortcuts':
       return wrap('lg', shortcutsModal(H));
@@ -62,8 +62,10 @@ export function formChip(pop, html, label) {
 }
 function dateField({ id, form, field, value, label, error = false, milestoneIndex, short = false, style = '' }) {
   const pop = S.ui.pop;
-  const open = pop?.type === 'date' && pop.id === form && pop.field === field && (milestoneIndex == null ? pop.i == null : pop.i === milestoneIndex);
-  return `<button type="button" class="input datefield ${open ? 'on' : ''} ${error ? 'is-error' : ''}" id="${id}" data-a="pop" data-pop="date" data-id="${form}" data-field="${field}" ${milestoneIndex != null ? `data-i="${milestoneIndex}"` : ''} aria-label="${esc(label)}" aria-haspopup="menu" aria-expanded="${open}"${style ? ` style="${style}"` : ''}>${ic('calendar', 14)}<span class="${value ? '' : 'faint'}">${value ? esc(fmtDate(value, short ? false : true)) : esc(tr('tasks.setDate'))}</span></button>`;
+  const hasMilestone = milestoneIndex !== null && milestoneIndex !== undefined;
+  const open =
+    pop?.type === 'date' && pop.id === form && pop.field === field && (hasMilestone ? pop.i === milestoneIndex : pop.i === null || pop.i === undefined);
+  return `<button type="button" class="input datefield ${open ? 'on' : ''} ${error ? 'is-error' : ''}" id="${id}" data-a="pop" data-pop="date" data-id="${form}" data-field="${field}" ${hasMilestone ? `data-i="${milestoneIndex}"` : ''} aria-label="${esc(label)}" aria-haspopup="menu" aria-expanded="${open}"${style ? ` style="${style}"` : ''}>${ic('calendar', 14)}<span class="${value ? '' : 'faint'}">${value ? esc(fmtDate(value, short ? false : true)) : esc(tr('tasks.setDate'))}</span></button>`;
 }
 function labelModal(m, H) {
   const f = S.ui.lform;
@@ -72,7 +74,7 @@ function labelModal(m, H) {
   const preview = f.name.trim() || tr('common.labels');
   return `${H(m.editId ? tr('modals.editLabel') : tr('modals.newLabel'), tr('modals.labelHelp'))}
   <form class="modal-b" data-submit="submitLabel">
-    <div class="field"><label class="label" for="label-name">${tr('modals.labelName')}</label><input class="input ${err ? 'is-error' : ''}" id="label-name" data-in="lform" data-f="name" value="${esc(f.name)}" placeholder="${tr('modals.labelNamePlaceholder')}" autofocus aria-invalid="${!!err}" maxlength="40">${err ? `<span class="err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
+    <div class="field"><label class="label" for="label-name">${tr('modals.labelName')}</label><input class="input ${err ? 'is-error' : ''}" id="label-name" data-in="lform" data-f="name" value="${esc(f.name)}" placeholder="${tr('modals.labelNamePlaceholder')}" autofocus aria-invalid="${!!err}" maxlength="40">${err ? `<span class="err">${ic('circle-alert', 12)}${esc(err)}</span>` : ''}</div>
     <div class="field"><span class="label">${tr('modals.labelColor')}</span><div class="swatches" role="radiogroup" aria-label="${tr('modals.labelColor')}">${LABEL_COLORS.map(item => `<button type="button" role="radio" aria-checked="${f.color === item.id}" class="sw ${f.color === item.id ? 'on' : ''}" style="--c:${item.c};width:22px;height:22px" data-a="lformSet" data-f="color" data-v="${item.id}" aria-label="${tr(`settings.labelColors.${item.id}`)}">${f.color === item.id ? ic('check', 12) : ''}</button>`).join('')}</div></div>
     <div class="field"><span class="label">${tr('modals.labelPreview')}</span><div><span class="lbl" style="--c:${color.c}"><i></i>${esc(preview)}</span></div></div>
   </form>
@@ -84,7 +86,7 @@ export function taskModal(m, H) {
   const err = S.ui.errors.title;
   return `${H(m.edit ? tr('modals.editTask') : tr('modals.newTask'), m.edit ? `<span class="mono">${task(m.edit)?.key}</span>` : '')}
   <form class="modal-b" data-submit="submitTask" style="gap:12px">
-    <div class="field"><label class="sr" for="f-title">${tr('common.taskName')}</label><input class="input input-lg ${err ? 'is-error' : ''}" id="f-title" data-in="form" data-f="title" value="${esc(f.title)}" placeholder="${tr('modals.taskNamePlaceholder')}" autofocus aria-invalid="${!!err}" aria-describedby="f-title-err" style="font-size:15px;font-weight:500">${err ? `<span class="err" id="f-title-err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
+    <div class="field"><label class="sr" for="f-title">${tr('common.taskName')}</label><input class="input input-lg ${err ? 'is-error' : ''}" id="f-title" data-in="form" data-f="title" value="${esc(f.title)}" placeholder="${tr('modals.taskNamePlaceholder')}" autofocus aria-invalid="${!!err}" aria-describedby="f-title-err" style="font-size:15px;font-weight:500">${err ? `<span class="err" id="f-title-err">${ic('circle-alert', 12)}${esc(err)}</span>` : ''}</div>
     <div class="field"><label class="sr" for="f-desc">${tr('common.description')}</label><textarea class="textarea" id="f-desc" data-in="form" data-f="desc" placeholder="${tr('modals.descriptionPlaceholder')}" rows="3">${esc(f.desc)}</textarea></div>
     <div class="row" style="flex-wrap:wrap;gap:6px">
       ${formChip('project', `<span class="pdot" style="--c:${pColor(p)}"></span>${esc(p?.name || tr('common.project'))}`, tr('common.project'))}
@@ -205,8 +207,8 @@ export function projectModal(m, H) {
   return `${H(m.edit ? tr('modals.projectSettings') : tr('modals.newProject'), m.edit ? '' : tr('modals.projectHelp'))}
   <form class="modal-b" data-submit="submitProject">
     <div class="row" style="gap:10px;align-items:flex-start">
-      <button type="button" class="picon lg" style="--c:${PCOLORS[f.color]};cursor:default;flex-shrink:0;margin-top:22px" aria-hidden="true" tabindex="-1">${ic(f.icon, 18)}</button>
-      <div class="field grow"><label class="label" for="p-name">${tr('common.projectName')}</label><input class="input ${err ? 'is-error' : ''}" id="p-name" data-in="pform" data-f="name" value="${esc(f.name)}" placeholder="${tr('modals.projectNamePlaceholder')}" autofocus aria-invalid="${!!err}">${err ? `<span class="err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
+      <button type="button" class="picon lg" style="--c:${pColor(f)};cursor:default;flex-shrink:0;margin-top:22px" aria-hidden="true" tabindex="-1">${ic(f.icon, 18)}</button>
+      <div class="field grow"><label class="label" for="p-name">${tr('common.projectName')}</label><input class="input ${err ? 'is-error' : ''}" id="p-name" data-in="pform" data-f="name" value="${esc(f.name)}" placeholder="${tr('modals.projectNamePlaceholder')}" autofocus aria-invalid="${!!err}">${err ? `<span class="err">${ic('circle-alert', 12)}${esc(err)}</span>` : ''}</div>
     </div>
     <div class="field"><label class="label" for="p-desc">${tr('common.description')}</label><textarea class="textarea" id="p-desc" data-in="pform" data-f="desc" rows="2" placeholder="${tr('modals.projectDescPlaceholder')}">${esc(f.desc)}</textarea></div>
     <div class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap">
@@ -224,7 +226,7 @@ export function projectModal(m, H) {
       <div class="field" style="flex:1;min-width:150px"><label class="label" for="p-start">${tr('common.startDate')}</label>${dateField({ id: 'p-start', form: '__pform', field: 'start', value: f.start, label: tr('common.startDate'), error: !!dateErr })}</div>
       <div class="field" style="flex:1;min-width:150px"><label class="label" for="p-due">${tr('modals.targetDate')}</label>${dateField({ id: 'p-due', form: '__pform', field: 'due', value: f.due, label: tr('modals.targetDate'), error: !!dateErr })}</div>
     </div>
-    ${dateErr ? `<span class="err">${ic('circle-alert', 12)}${dateErr}</span>` : ''}
+    ${dateErr ? `<span class="err">${ic('circle-alert', 12)}${esc(dateErr)}</span>` : ''}
     <div class="field">
       <div class="row"><span class="label">${tr('project.milestones')}</span><span class="sp"></span><button type="button" class="btn btn-sm btn-ghost" data-a="pformAddMilestone">${ic('plus', 13)}${tr('modals.addMilestone')}</button></div>
       ${
@@ -237,7 +239,7 @@ export function projectModal(m, H) {
               .join('')}</div>`
           : `<p class="hint">${tr('modals.milestonesHelp')}</p>`
       }
-      ${milestoneErr ? `<span class="err">${ic('circle-alert', 12)}${milestoneErr}</span>` : ''}
+      ${milestoneErr ? `<span class="err">${ic('circle-alert', 12)}${esc(milestoneErr)}</span>` : ''}
     </div>
     ${m.edit ? '' : `<div class="field"><span class="label">${tr('modals.template')}</span><div class="tmpls" role="radiogroup" aria-label="${tr('modals.template')}">${TEMPLATES.map(t => `<button type="button" role="radio" aria-checked="${f.tmpl === t.id}" class="opt ${f.tmpl === t.id ? 'on' : ''}" data-a="pformSet" data-f="tmpl" data-v="${t.id}">${ic(t.icon, 16)}<b>${t.name}</b><span class="opt-meta">${t.tasks.length ? tr('modals.starterTasks', { count: t.tasks.length }) : t.desc}</span><span class="tmpl-check" aria-hidden="true">${ic('check', 11)}</span></button>`).join('')}</div></div>`}
   </form>
@@ -252,12 +254,12 @@ export function eventModal(m, H) {
   const projects = [...D().projects].filter(project => !project.archived || project.id === f.project);
   return `${H(m.edit ? tr('modals.editEvent') : tr('modals.newEvent'), tr('modals.eventHelp'))}
   <form class="modal-b" data-submit="submitEvent">
-    <div class="field"><label class="label" for="e-title">${tr('modals.eventTitle')}</label><input class="input ${titleErr ? 'is-error' : ''}" id="e-title" data-in="eform" data-f="title" value="${esc(f.title)}" placeholder="${tr('modals.eventTitlePlaceholder')}" autofocus aria-invalid="${!!titleErr}">${titleErr ? `<span class="err">${ic('circle-alert', 12)}${titleErr}</span>` : ''}</div>
+    <div class="field"><label class="label" for="e-title">${tr('modals.eventTitle')}</label><input class="input ${titleErr ? 'is-error' : ''}" id="e-title" data-in="eform" data-f="title" value="${esc(f.title)}" placeholder="${tr('modals.eventTitlePlaceholder')}" autofocus aria-invalid="${!!titleErr}">${titleErr ? `<span class="err">${ic('circle-alert', 12)}${esc(titleErr)}</span>` : ''}</div>
     <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start">
-      <div class="field" style="flex:1;min-width:150px"><label class="label" for="e-date">${tr('common.date')}</label>${dateField({ id: 'e-date', form: '__eform', field: 'date', value: f.date, label: tr('common.date'), error: !!dateErr })}${dateErr ? `<span class="err">${ic('circle-alert', 12)}${dateErr}</span>` : ''}</div>
-      <div class="field" style="flex:1;min-width:150px"><label class="label" for="e-time">${tr('modals.time')}</label><input type="time" class="input ${timeErr ? 'is-error' : ''}" id="e-time" data-in="eform" data-f="time" value="${f.time || ''}">${timeErr ? `<span class="err">${ic('circle-alert', 12)}${timeErr}</span>` : ''}</div>
+      <div class="field" style="flex:1;min-width:150px"><label class="label" for="e-date">${tr('common.date')}</label>${dateField({ id: 'e-date', form: '__eform', field: 'date', value: f.date, label: tr('common.date'), error: !!dateErr })}${dateErr ? `<span class="err">${ic('circle-alert', 12)}${esc(dateErr)}</span>` : ''}</div>
+      <div class="field" style="flex:1;min-width:150px"><label class="label" for="e-time">${tr('modals.time')}</label><input type="time" class="input ${timeErr ? 'is-error' : ''}" id="e-time" data-in="eform" data-f="time" value="${esc(f.time || '')}">${timeErr ? `<span class="err">${ic('circle-alert', 12)}${esc(timeErr)}</span>` : ''}</div>
     </div>
-    <div class="field"><label class="label" for="e-project">${tr('common.project')}</label><select class="select ${projectErr ? 'is-error' : ''}" id="e-project" data-in="eform" data-f="project">${projects.map(project => `<option value="${project.id}" ${project.id === f.project ? 'selected' : ''}>${esc(project.name)}</option>`).join('')}</select>${projectErr ? `<span class="err">${ic('circle-alert', 12)}${projectErr}</span>` : ''}</div>
+    <div class="field"><label class="label" for="e-project">${tr('common.project')}</label><select class="select ${projectErr ? 'is-error' : ''}" id="e-project" data-in="eform" data-f="project">${projects.map(project => `<option value="${esc(project.id)}" ${project.id === f.project ? 'selected' : ''}>${esc(project.name)}</option>`).join('')}</select>${projectErr ? `<span class="err">${ic('circle-alert', 12)}${esc(projectErr)}</span>` : ''}</div>
     <div class="field"><label class="label" for="e-notes">${tr('common.notes')}</label><textarea class="textarea" id="e-notes" data-in="eform" data-f="notes" rows="3" placeholder="${tr('modals.agendaPlaceholder')}">${esc(f.notes || '')}</textarea></div>
   </form>
   <div class="modal-f"><span class="sp"></span><button class="btn btn-secondary" data-a="closeModal">${tr('common.cancel')}</button><button class="btn btn-primary" data-a="submitEvent">${m.edit ? tr('modals.saveChanges') : tr('modals.createEvent')}</button></div>`;
@@ -267,8 +269,8 @@ export function confirmModal(m) {
   const ok = !needs || (S.ui.confirmText || '') === needs;
   return `<div class="modal-b" style="padding-top:18px;gap:10px">
     <div class="row" style="gap:12px;align-items:flex-start"><span class="ftype" style="--c:${m.danger ? 'var(--red)' : 'var(--amber)'};width:34px;height:34px;border-radius:9px">${ic(m.icon || (m.danger ? 'trash-2' : 'archive'), 17)}</span>
-    <div class="grow"><h2 id="mt-confirm" style="font-size:15px;font-weight:600;margin:4px 0 6px">${esc(m.title)}</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.55">${m.body}</p></div></div>
-    ${needs ? `<div class="field" style="margin-top:6px"><label class="label" for="confirm-in" style="font-weight:400;color:var(--text-2)">${tr('modals.typeToConfirm', { value: `<b style="color:var(--text);font-weight:600">${esc(needs)}</b>` })}</label><input class="input" id="confirm-in" data-in="confirmText" autocomplete="off" autofocus value="${esc(S.ui.confirmText || '')}"></div>` : ''}
+    <div class="grow"><h2 id="mt-confirm" style="font-size:15px;font-weight:600;margin:4px 0 6px">${esc(decodeEntities(m.title))}</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.55">${m.body}</p></div></div>
+    ${needs ? `<div class="field" style="margin-top:6px"><label class="label" for="confirm-in" style="font-weight:400;color:var(--text-2)">${tHtml('modals.typeToConfirm', { value: `<b style="color:var(--text);font-weight:600">${esc(needs)}</b>` })}</label><input class="input" id="confirm-in" data-in="confirmText" autocomplete="off" autofocus value="${esc(S.ui.confirmText || '')}"></div>` : ''}
   </div>
   <div class="modal-f"><span class="sp"></span><button class="btn btn-secondary" data-a="closeModal" ${needs ? '' : 'autofocus'}>${tr('common.cancel')}</button><button class="btn ${m.danger ? 'btn-danger' : 'btn-primary'}" data-a="confirmOk" ${ok ? '' : 'disabled'}>${esc(m.ok)}</button></div>`;
 }

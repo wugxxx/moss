@@ -25,7 +25,10 @@ document.addEventListener('keydown', e => {
   }
   // Keep Tab inside whichever surface is modal right now.
   if (e.key === 'Tab') {
-    const box = pl ? $('.palette') : S.ui.modals.length ? $$('.modal').pop() : S.ui.drawer && S.ui.drawerFull ? $('.drawer') : null;
+    let box = null;
+    if (pl) box = $('.palette');
+    else if (S.ui.modals.length) box = $$('.modal').pop();
+    else if (S.ui.drawer && S.ui.drawerFull) box = $('.drawer');
     if (box && !pl) {
       const f = [
         ...box.querySelectorAll(
@@ -53,8 +56,11 @@ document.addEventListener('keydown', e => {
     if (items.length) {
       e.preventDefault();
       const i = items.indexOf(document.activeElement);
-      const n =
-        e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+      let n;
+      if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = items.length - 1;
+      else if (e.key === 'ArrowDown') n = (i + 1) % items.length;
+      else n = (i - 1 + items.length) % items.length;
       items[n].focus();
       return;
     }

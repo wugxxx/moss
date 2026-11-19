@@ -34,7 +34,7 @@ function triageCard(task) {
   if (comments) extra.push(`<span class="fcard-mi">${ic('message-circle', 12)}${comments}</span>`);
 
   return `<article class="fcard ${fxc('done', task.id)}" data-a="openTask" data-id="${task.id}" data-ctx="task" role="button" tabindex="0">
-    <div class="fcard-check"><input type="checkbox" class="check round urgent" data-a="toggleDone" data-id="${task.id}" aria-label="${esc(t('tasks.completeTask', { title: task.title }))}"></div>
+    <div class="fcard-check"><input type="checkbox" class="check round urgent" data-a="toggleDone" data-id="${task.id}" aria-label="${t('tasks.completeTask', { title: task.title })}"></div>
     <div class="fcard-body">
       <div class="fcard-meta">
         <span class="fcard-meta-l">${head.join('<span class="fcard-sep">·</span>')}</span>
@@ -71,6 +71,8 @@ export function pageFocus() {
       legend.push(p);
     }
   }
+  const todayOpenHtml = todayOpen.length ? todayOpen.map(item => taskCard(item)).join('') : '';
+  const todayEmptyHtml = !todayOpen.length && !todayDone.length ? `<p class="focus-empty">${t('home.colEmptyToday')}</p>` : '';
 
   return `<div class="page focus-cmd">
     <section class="focus-ph">
@@ -130,8 +132,9 @@ export function pageFocus() {
       </div>
       <div class="focus-tl-block">
         <div class="task-card-grid">
-          ${todayOpen.length ? todayOpen.map(t => taskCard(t)).join('') : todayDone.length ? '' : `<p class="focus-empty">${t('home.colEmptyToday')}</p>`}
-          ${todayDone.length ? todayDone.map(t => taskCard(t, { done: true })).join('') : ''}
+          ${todayOpenHtml}
+          ${todayEmptyHtml}
+          ${todayDone.length ? todayDone.map(item => taskCard(item, { done: true })).join('') : ''}
         </div>
       </div>
     </section>

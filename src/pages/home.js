@@ -19,7 +19,7 @@ function dueCell(date, i, count) {
 function projectRow(p) {
   const ts = tasksOf(p.id);
   const pr = progressOf(p.id);
-  const done = ts.filter(t => t.status === 'done').length;
+  const done = ts.filter(item => item.status === 'done').length;
   const overdue = ts.filter(isOver).length;
   return `<div class="prow" data-a="go" data-r="project" data-id="${p.id}" data-tab="overview" role="link" tabindex="0" aria-label="${esc(p.name)}">
     ${pIcon(p)}
@@ -36,30 +36,35 @@ function projectRow(p) {
 function greetHeading() {
   const h = new Date().getHours();
   const name = (me()?.name || '').split(' ')[0];
-  if (h < 5 || h >= 23) return name ? t('home.lateNight', { name: esc(name) }) : t('home.night');
-  const greet = t(h < 8 ? 'home.morning' : h < 11 ? 'home.forenoon' : h < 13 ? 'home.noon' : h < 18 ? 'home.afternoon' : 'home.evening');
-  return name ? t('home.greetHeading', { greet, name: esc(name) }) : greet;
+  if (h < 5 || h >= 23) return name ? t('home.lateNight', { name }) : t('home.night');
+  let key = 'home.evening';
+  if (h < 8) key = 'home.morning';
+  else if (h < 11) key = 'home.forenoon';
+  else if (h < 13) key = 'home.noon';
+  else if (h < 18) key = 'home.afternoon';
+  const greet = t(key);
+  return name ? t('home.greetHeading', { greet, name }) : greet;
 }
 
 export function pageHome() {
   const all = allTasks();
-  const open = all.filter(t => t.status !== 'done');
+  const open = all.filter(item => item.status !== 'done');
   const activeP = visibleProjects().filter(p => p.status !== 'complete');
 
   const overdue = open.filter(isOver).length;
-  const dueToday = open.filter(t => t.due && diffD(parse(t.due), TODAY) === 0).length;
-  const upcoming = open.filter(t => {
-    if (!t.due) return false;
-    const n = diffD(parse(t.due), TODAY);
+  const dueToday = open.filter(item => item.due && diffD(parse(item.due), TODAY) === 0).length;
+  const upcoming = open.filter(item => {
+    if (!item.due) return false;
+    const n = diffD(parse(item.due), TODAY);
     return n >= 1 && n <= 7;
   }).length;
-  const startsToday = open.filter(t => t.start && diffD(parse(t.start), TODAY) === 0).length;
+  const startsToday = open.filter(item => item.start && diffD(parse(item.start), TODAY) === 0).length;
 
   const cells = [];
   let totalDue = 0;
   for (let i = 0; i < 7; i++) {
     const date = dOff(i);
-    const count = open.filter(t => t.due === date).length;
+    const count = open.filter(item => item.due === date).length;
     totalDue += count;
     cells.push(dueCell(date, i, count));
   }

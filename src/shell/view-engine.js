@@ -106,35 +106,40 @@ export function viewOf(key) {
   if (typeof v.q !== 'string') v.q = '';
   return v;
 }
-export function matchF(t, f) {
+export function matchF(taskRecord, f) {
   if (!f.v || !f.v.length) return true;
   let hit;
-  if (f.f === 'labels') hit = f.v.some(v => t.labels.includes(v));
+  if (f.f === 'labels') hit = f.v.some(v => taskRecord.labels.includes(v));
   else if (f.f === 'due') {
     hit = f.v.some(v => {
-      if (v === 'nodate') return !t.due;
-      if (!t.due) return false;
-      const n = diffD(parse(t.due), TODAY);
-      return v === 'overdue' ? isOver(t) : v === 'today' ? n === 0 : v === 'week' ? n >= 1 && n <= 7 : n > 7;
+      if (v === 'nodate') return !taskRecord.due;
+      if (!taskRecord.due) return false;
+      const n = diffD(parse(taskRecord.due), TODAY);
+      if (v === 'overdue') return isOver(taskRecord);
+      if (v === 'today') return n === 0;
+      if (v === 'week') return n >= 1 && n <= 7;
+      return n > 7;
     });
   } else if (f.f === 'start') {
     hit = f.v.some(v => {
-      if (v === 'nodate') return !t.start;
-      if (!t.start) return false;
-      const n = diffD(parse(t.start), TODAY);
-      return v === 'today' ? n === 0 : v === 'week' ? n >= 1 && n <= 7 : n > 7;
+      if (v === 'nodate') return !taskRecord.start;
+      if (!taskRecord.start) return false;
+      const n = diffD(parse(taskRecord.start), TODAY);
+      if (v === 'today') return n === 0;
+      if (v === 'week') return n >= 1 && n <= 7;
+      return n > 7;
     });
   } else if (f.f === 'created' || f.f === 'updated') {
-    const ts = f.f === 'created' ? t.created : t.updated;
+    const ts = f.f === 'created' ? taskRecord.created : taskRecord.updated;
     hit = f.v.some(v => Date.now() - ts <= +v * DAY);
-  } else hit = f.v.includes(t[f.f]);
+  } else hit = f.v.includes(taskRecord[f.f]);
   return f.op === 'not' ? !hit : hit;
 }
 export function applyView(ts, v) {
-  let out = ts.filter(t => (v.filters || []).every(f => FIELDS[f.f] && matchF(t, f)));
+  let out = ts.filter(item => (v.filters || []).every(f => FIELDS[f.f] && matchF(item, f)));
   if (v.q) {
     const q = v.q.toLowerCase();
-    out = out.filter(t => t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q));
+    out = out.filter(item => item.title.toLowerCase().includes(q) || item.key.toLowerCase().includes(q));
   }
   return sortTasks(out, v.sort);
 }
@@ -143,21 +148,21 @@ export function sortTasks(ts, s) {
   const a = [...ts];
   const key =
     {
-      manual: t => t.order,
-      title: t => t.title.toLowerCase(),
-      due: t => t.due || '9999',
-      start: t => t.start || '9999',
-      priority: t => -PR[t.priority || 'none'].w,
-      status: t => STATUSES.findIndex(x => x.id === t.status),
-      created: t => -t.created,
-      updated: t => -t.updated,
-      estimate: t => t.estimate || 'zzz',
-      project: t => proj(t.project)?.name,
-    }[s?.f] || (t => t.order);
+      manual: item => item.order,
+      title: item => item.title.toLowerCase(),
+      due: item => item.due || '9999',
+      start: item => item.start || '9999',
+      priority: item => -PR[item.priority || 'none'].w,
+      status: item => STATUSES.findIndex(x => x.id === item.status),
+      created: item => -item.created,
+      updated: item => -item.updated,
+      estimate: item => item.estimate || 'zzz',
+      project: item => proj(item.project)?.name,
+    }[s?.f] || (item => item.order);
   return a.sort((x, y) => {
     const p = key(x),
       q = key(y);
-    return (p > q ? 1 : p < q ? -1 : 0) * d;
+    return ((p > q) - (p < q)) * d;
   });
 }
 export function groupTasks(ts, g) {
@@ -177,9 +182,9 @@ export function groupTasks(ts, g) {
     ].map(x => ({ ...x, html: ic('calendar', 14) }));
   groups = groups || [];
   groups.forEach(G => {
-    G.tasks = ts.filter(t => {
-      if (g === 'due') return matchF(t, { f: 'due', op: 'is', v: [G.key] });
-      return t[g] === G.key;
+    G.tasks = ts.filter(item => {
+      if (g === 'due') return matchF(item, { f: 'due', op: 'is', v: [G.key] });
+      return item[g] === G.key;
     });
   });
   return g === 'status' || g === 'priority' ? groups : groups.filter(G => G.tasks.length);
@@ -193,7 +198,7 @@ export function filterChips(key) {
       if (!F) return '';
       const opts = F.opts();
       const names = f.v.map(id => opts.find(o => o.id === id)?.name || id);
-      const val = names.length ? (names.length > 2 ? t('view.selected', { count: names.length }) : names.join(', ')) : t('view.any');
+      const val = names.length > 2 ? t('view.selected', { count: names.length }) : names.join(', ') || t('view.any');
       return `${i ? `<span>${t('view.and')}</span>` : ''}<span class="chip"><button data-a="pop" data-pop="fvals" data-key="${key}" data-i="${i}" style="display:inline-flex;gap:5px;align-items:center">${ic(F.icon, 12)}<b>${F.name}</b> ${f.op === 'not' ? t('view.isNot') : t('view.is')} <span>${esc(val)}</span></button><button class="ibtn" data-a="rmFilter" data-key="${key}" data-i="${i}" aria-label="${t('view.removeFilter')}">${ic('x', 12)}</button></span>`;
     })
     .join('');

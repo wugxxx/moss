@@ -96,7 +96,7 @@ export function timelineHtml(ts, key, p) {
   const deps = ts
     .flatMap(t =>
       t.deps
-        .filter(d => rowY[d] != null && rowY[t.id] != null)
+        .filter(d => rowY[d] !== null && rowY[d] !== undefined && rowY[t.id] !== null && rowY[t.id] !== undefined)
         .map(d => {
           const a = task(d);
           const x1 = X(a.due) + dw;
@@ -156,7 +156,7 @@ export function msLane(ms, X, dw, y) {
       const name = first.name + (pt.list.length > 1 ? ` +${pt.list.length - 1}` : '');
       const tip = pt.list.map(m => m.name + (m.p ? ` (${m.p.name})` : '')).join(' · ') + ' · ' + fmtDate(pt.date);
       const label = room >= 28 ? `<span class="ms-l" style="max-width:${Number.isFinite(room) ? Math.round(room) + 'px' : 'none'}">${esc(name)}</span>` : '';
-      return `<div class="ms-w" style="left:${pt.x - 6}px;top:${y + 9}px" data-tip="${esc(tip)}" tabindex="0" aria-label="${esc(tr('timeline.milestoneLabel', { value: tip }))}"><span class="ms" style="${first.p ? `background:${pColor(first.p)}` : ''}"></span>${label}</div>`;
+      return `<div class="ms-w" style="left:${pt.x - 6}px;top:${y + 9}px" data-tip="${esc(tip)}" tabindex="0" aria-label="${tr('timeline.milestoneLabel', { value: tip })}"><span class="ms" style="${first.p ? `background:${pColor(first.p)}` : ''}"></span>${label}</div>`;
     })
     .join('');
 }

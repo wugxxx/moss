@@ -24,7 +24,7 @@
     "dist": "npm run build:desktop && electron-builder",
     "preview": "vite preview",
     "lint": "eslint .",
-    "typecheck": "tsc -p packages/contracts/tsconfig.json --noEmit && tsc -p packages/domain/tsconfig.json --noEmit && tsc -p packages/application/tsconfig.json --noEmit && tsc -p packages/sync-core/tsconfig.json --noEmit && tsc -p packages/client/tsconfig.json --noEmit && tsc -p packages/local-db/tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit",
+    "typecheck": "tsc -p packages/contracts/tsconfig.json --noEmit && tsc -p packages/domain/tsconfig.json --noEmit && tsc -p packages/application/tsconfig.json --noEmit && tsc -p packages/sync-core/tsconfig.json --noEmit && tsc -p packages/client/tsconfig.json --noEmit && tsc -p packages/local-db/tsconfig.json --noEmit && tsc -p packages/test-fixtures/tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

@@ -145,7 +145,7 @@ export const labels = () => D().labels || [];
 export const label = id => labels().find(item => item.id === id);
 export const labelName = item => item?.name || '';
 export const labelColor = item => labelColorValue(item?.color);
-export const pColor = p => PCOLORS[p?.color] || PCOLORS.slate;
+export const pColor = p => (Object.hasOwn(PCOLORS, p?.color) ? PCOLORS[p.color] : PCOLORS.slate);
 let visibleProjectsSource = null;
 let visibleProjectsCache = [];
 export const visibleProjects = () => {

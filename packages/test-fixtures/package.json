@@ -7,6 +7,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@moss/contracts": "*"
+    "@moss/contracts": "0.1.0"
   }
 }

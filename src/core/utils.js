@@ -6,6 +6,44 @@ import { getIntlLocale, t } from '../i18n/index.js';
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const decodeEntities = s =>
+  String(s ?? '').replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, name) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'" })[name]);
+
+const SAFE_TAGS = new Set(['a', 'b', 'br', 'div', 'em', 'h4', 'i', 'li', 'ol', 'p', 's', 'span', 'strong', 'u', 'ul']);
+
+export function sanitizeHtml(value) {
+  const source = String(value ?? '');
+  if (typeof DOMParser !== 'undefined') {
+    const document = new DOMParser().parseFromString(source, 'text/html');
+    for (const element of [...document.body.querySelectorAll('*')]) {
+      const name = element.tagName.toLowerCase();
+      if (!SAFE_TAGS.has(name)) {
+        element.remove();
+        continue;
+      }
+      for (const attribute of [...element.attributes]) {
+        const keepHref = name === 'a' && attribute.name === 'href' && /^(https?:|mailto:|\/|#)/i.test(attribute.value.trim());
+        if (!keepHref) element.removeAttribute(attribute.name);
+      }
+    }
+    return document.body.innerHTML;
+  }
+  return source.replace(/<[^>]*>/g, tag => {
+    const match = /^<\s*(\/?)\s*([a-zA-Z0-9-]+)([\s\S]*?)(\/?)>$/.exec(tag);
+    if (!match) return '';
+    const [, closing, rawName, rawAttrs, selfClosing] = match;
+    const name = rawName.toLowerCase();
+    if (!SAFE_TAGS.has(name)) return '';
+    if (closing) return `</${name}>`;
+    let href = '';
+    if (name === 'a') {
+      const matchHref = /href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(rawAttrs);
+      const hrefValue = matchHref?.[1] ?? matchHref?.[2] ?? matchHref?.[3] ?? '';
+      if (/^(https?:|mailto:|\/|#)/i.test(hrefValue.trim())) href = ` href="${esc(hrefValue.trim())}"`;
+    }
+    return `<${name}${href}${selfClosing ? ' /' : ''}>`;
+  });
+}
 export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 8);
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

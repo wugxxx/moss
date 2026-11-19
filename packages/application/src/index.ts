@@ -52,6 +52,10 @@ function nextId(): string {
   return createEntityId();
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
+}
+
 function projectById(snapshot: WorkspaceSnapshot, id: EntityId): Project {
   const project = snapshot.projects.find(item => item.id === id);
   if (!project) throw new Error(`Project ${id} was not found`);
@@ -521,7 +525,7 @@ export class WorkspaceApplication {
           priority: parent.priority,
           due: subtask.due ?? null,
           labels: [...parent.labels],
-          desc: subtask.note ? `<p>${subtask.note}</p>` : '',
+          desc: subtask.note ? `<p>${escapeHtml(subtask.note)}</p>` : '',
         });
         snapshot.tasks[parentIndex] = touchTask({
           ...parent,

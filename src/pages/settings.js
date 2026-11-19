@@ -9,7 +9,7 @@ import { SHORTCUTS } from '../overlays/modals.js';
 import { archiveBody } from '../features/archive.js';
 import { workspace } from '../core/workspace-client.js';
 import { render } from '../shell/render.js';
-import { LOCALE_OPTIONS, t } from '../i18n/index.js';
+import { LOCALE_OPTIONS, t, tHtml } from '../i18n/index.js';
 
 export const SET_NAV = [
   [
@@ -44,8 +44,8 @@ export const SET_NAV = [
   ],
 ];
 
-export function srow(t, d, ctl) {
-  return `<div class="srow"><div><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ''}</div><div class="row">${ctl}</div></div>`;
+export function srow(title, detail, ctl) {
+  return `<div class="srow"><div><div class="t">${title}</div>${detail ? `<div class="d">${detail}</div>` : ''}</div><div class="row">${ctl}</div></div>`;
 }
 export const tog = (k, on, src = 'pref') =>
   `<input type="checkbox" class="toggle" data-in="${src}Toggle" data-k="${k}" ${on ? 'checked' : ''} aria-label="${esc(t('settings.' + k, {}, k))}">`;
@@ -85,7 +85,12 @@ export function settingsBody(sec) {
             Dk = { bg: '#182019', s: '#131A15', t: '#EFEEE5', b: '#303A31', a: '#A4BEA7' };
           const pv = c =>
             `<div class="s" style="background:${c.s}"><i style="background:${c.b};width:70%"></i><i style="background:${c.a};width:55%"></i><i style="background:${c.b};width:80%"></i><i style="background:${c.b};width:60%"></i></div><div class="m" style="background:${c.bg}"><i style="background:${c.t};width:45%;height:7px"></i><i style="background:${c.b}"></i><i style="background:${c.b};width:80%"></i><i style="background:${c.a};width:30%;height:10px;margin-top:4px"></i></div>`;
-          return `<button class="tcard ${P.theme === k ? 'on' : ''}" role="radio" aria-checked="${P.theme === k}" data-a="setTheme" data-v="${k}"><div class="tprev" style="${k === 'system' ? 'grid-template-columns:1fr 1fr;display:grid' : ''}">${k === 'system' ? `<div style="display:grid;grid-template-columns:30% 1fr">${pv(L)}</div><div style="display:grid;grid-template-columns:30% 1fr">${pv(Dk)}</div>` : pv(k === 'light' ? L : Dk)}</div><span class="row" style="font-weight:500;font-size:13px;gap:6px">${ic(k === 'light' ? 'sun' : k === 'dark' ? 'moon' : 'monitor', 14)}${t(n)}${P.theme === k ? `<span class="sp"></span><span style="color:var(--accent)">${ic('circle-check', 15)}</span>` : ''}</span></button>`;
+          const system = k === 'system';
+          const preview = system
+            ? `<div style="display:grid;grid-template-columns:30% 1fr">${pv(L)}</div><div style="display:grid;grid-template-columns:30% 1fr">${pv(Dk)}</div>`
+            : pv(k === 'light' ? L : Dk);
+          const icon = { light: 'sun', dark: 'moon', system: 'monitor' }[k];
+          return `<button class="tcard ${P.theme === k ? 'on' : ''}" role="radio" aria-checked="${P.theme === k}" data-a="setTheme" data-v="${k}"><div class="tprev" style="${system ? 'grid-template-columns:1fr 1fr;display:grid' : ''}">${preview}</div><span class="row" style="font-weight:500;font-size:13px;gap:6px">${ic(icon, 14)}${t(n)}${P.theme === k ? `<span class="sp"></span><span style="color:var(--accent)">${ic('circle-check', 15)}</span>` : ''}</span></button>`;
         })
         .join('')}</div></div>
       <div class="sblock"><h2>${t('settings.accentColor')}</h2>${srow(
@@ -133,7 +138,7 @@ export function settingsBody(sec) {
         H(t('settings.datetimeLead')) +
         srow(
           t('settings.dateFormat'),
-          t('settings.preview', { value: `<b>${fmtDate(dOff(8))}</b>` }),
+          tHtml('settings.preview', { value: `<b>${fmtDate(dOff(8))}</b>` }),
           sel(
             'dateFmt',
             [
@@ -229,7 +234,7 @@ export function settingsBody(sec) {
         H(t('settings.profileLead')) +
         `<form data-submit="saveProfile" class="col" style="gap:16px;max-width:440px">
       <div class="row" style="gap:14px">${av(d.me, 'xl', false)}<div><div class="label" style="margin-bottom:6px">${t('settings.avatarColor')}</div><div class="swatches">${['#4E765F', '#7899A0', '#8D7B9D', '#6E9888', '#A88742', '#AE786F'].map(c => `<button type="button" class="sw ${owner?.c === c ? 'on' : ''}" style="--c:${c};width:22px;height:22px" data-a="avColor" data-v="${c}" aria-label="${t('settings.avatarColor')}"></button>`).join('')}</div></div></div>
-      <div class="field"><label class="label" for="pf-name">${t('settings.displayName')}</label><input class="input ${err ? 'is-error' : ''}" id="pf-name" value="${esc(owner?.name || '')}">${err ? `<span class="err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
+      <div class="field"><label class="label" for="pf-name">${t('settings.displayName')}</label><input class="input ${err ? 'is-error' : ''}" id="pf-name" value="${esc(owner?.name || '')}">${err ? `<span class="err">${ic('circle-alert', 12)}${esc(err)}</span>` : ''}</div>
       <div class="field"><label class="label" for="pf-title">${t('settings.titleRole')}</label><input class="input" id="pf-title" value="${esc(owner?.title || '')}"><span class="hint">${t('settings.profileHint')}</span></div>
       <div><button class="btn btn-primary" data-a="saveProfile" id="pf-save">${t('settings.saveProfile')}</button></div></form>`
       );
@@ -274,10 +279,10 @@ function labelsSettings() {
           <div class="faint" style="font-size:12px">${t('settings.labelUsage', { count: used })}</div>
         </div>
         <div class="label-row-actions">
-          <button id="label-up-${esc(item.id)}" class="ibtn ibtn-sm" data-a="labelUp" data-id="${esc(item.id)}" ${index === 0 ? 'disabled' : ''} aria-label="${t('settings.moveLabelUp', { name: esc(labelName(item)) })}">${ic('arrow-up', 14)}</button>
-          <button id="label-down-${esc(item.id)}" class="ibtn ibtn-sm" data-a="labelDown" data-id="${esc(item.id)}" ${index === items.length - 1 ? 'disabled' : ''} aria-label="${t('settings.moveLabelDown', { name: esc(labelName(item)) })}">${ic('arrow-down', 14)}</button>
-          <button id="label-edit-${esc(item.id)}" class="ibtn ibtn-sm" data-a="editLabel" data-id="${esc(item.id)}" aria-label="${t('settings.editLabel', { name: esc(labelName(item)) })}">${ic('pencil', 14)}</button>
-          <button id="label-delete-${esc(item.id)}" class="ibtn ibtn-sm danger" data-a="deleteLabel" data-id="${esc(item.id)}" aria-label="${t('settings.deleteLabel', { name: esc(labelName(item)) })}">${ic('trash-2', 14)}</button>
+          <button id="label-up-${esc(item.id)}" class="ibtn ibtn-sm" data-a="labelUp" data-id="${esc(item.id)}" ${index === 0 ? 'disabled' : ''} aria-label="${t('settings.moveLabelUp', { name: labelName(item) })}">${ic('arrow-up', 14)}</button>
+          <button id="label-down-${esc(item.id)}" class="ibtn ibtn-sm" data-a="labelDown" data-id="${esc(item.id)}" ${index === items.length - 1 ? 'disabled' : ''} aria-label="${t('settings.moveLabelDown', { name: labelName(item) })}">${ic('arrow-down', 14)}</button>
+          <button id="label-edit-${esc(item.id)}" class="ibtn ibtn-sm" data-a="editLabel" data-id="${esc(item.id)}" aria-label="${t('settings.editLabel', { name: labelName(item) })}">${ic('pencil', 14)}</button>
+          <button id="label-delete-${esc(item.id)}" class="ibtn ibtn-sm danger" data-a="deleteLabel" data-id="${esc(item.id)}" aria-label="${t('settings.deleteLabel', { name: labelName(item) })}">${ic('trash-2', 14)}</button>
         </div>
       </div>`;
     })
@@ -334,20 +339,22 @@ function dataSettings() {
       offline: t('settings.offline'),
       error: t('settings.needsAttention'),
     }[sync.state] || t('settings.syncLocalOnly');
-  const syncDetail = !sync.configured
-    ? t('settings.syncNoEndpoint')
-    : sync.lastError
-      ? `${esc(sync.lastError)}${sync.lastSyncedAt ? ` ${t('settings.lastSuccessfulSync', { date: esc(fmtDateTime(sync.lastSyncedAt, P.timeFmt)) })}` : ''}`
-      : conflicts || failed
-        ? t('settings.syncReview', { conflicts, failed })
-        : pending
-          ? t('settings.syncPending', { count: pending })
-          : sync.lastSyncedAt
-            ? t('settings.allSynced', { date: esc(fmtDateTime(sync.lastSyncedAt, P.timeFmt)) })
-            : t('settings.syncReady');
+  let syncDetail = t('settings.syncReady');
+  if (!sync.configured) syncDetail = t('settings.syncNoEndpoint');
+  else if (sync.lastError) {
+    syncDetail = `${esc(sync.lastError)}${sync.lastSyncedAt ? ` ${t('settings.lastSuccessfulSync', { date: fmtDateTime(sync.lastSyncedAt, P.timeFmt) })}` : ''}`;
+  } else if (conflicts || failed) syncDetail = t('settings.syncReview', { conflicts, failed });
+  else if (pending) syncDetail = t('settings.syncPending', { count: pending });
+  else if (sync.lastSyncedAt) syncDetail = t('settings.allSynced', { date: fmtDateTime(sync.lastSyncedAt, P.timeFmt) });
   const storage = window.mossDesktop
     ? { name: t('settings.desktopWorkspace'), detail: t('settings.desktopWorkspaceDetail'), badge: t('settings.sqliteLocal') }
     : { name: t('settings.browserWorkspace'), detail: t('settings.browserWorkspaceDetail'), badge: t('settings.browserLocal') };
+  const syncTone = { synced: 'green', error: 'red' }[sync.state] ?? '';
+  const syncIcon = { synced: 'cloud-check', offline: 'cloud-off', error: 'circle-alert' }[sync.state] ?? 'cloud';
+  const syncNowLabel = sync.state === 'syncing' ? t('settings.syncingEllipsis') : t('settings.syncNow');
+  const retryButton = failed
+    ? `<button class="btn btn-secondary btn-sm" data-a="retryFailedSync" ${sync.state === 'syncing' ? 'disabled' : ''}>${ic('rotate-cw', 14)}${t('settings.retryFailed')}</button>`
+    : '';
   return (
     `<p class="lead">${t('settings.dataLead')}</p>` +
     `<div class="sblock" style="margin-top:0"><h2>${t('settings.backup')}</h2>
@@ -360,18 +367,9 @@ function dataSettings() {
     ${srow(
       t('settings.cloudSync'),
       syncDetail,
-      `<span class="badge ${sync.state === 'error' ? 'red' : sync.state === 'synced' ? 'green' : ''}">${ic(
-        sync.state === 'synced' ? 'cloud-check' : sync.state === 'offline' ? 'cloud-off' : sync.state === 'error' ? 'circle-alert' : 'cloud',
-        11,
-      )}${syncState}${pending ? ` · ${t('settings.pendingCount', { count: pending })}` : ''}</span>${
+      `<span class="badge ${syncTone}">${ic(syncIcon, 11)}${syncState}${pending ? ` · ${t('settings.pendingCount', { count: pending })}` : ''}</span>${
         sync.configured && window.mossDesktop
-          ? `<div class="row" style="gap:8px">${
-              failed
-                ? `<button class="btn btn-secondary btn-sm" data-a="retryFailedSync" ${sync.state === 'syncing' ? 'disabled' : ''}>${ic('rotate-cw', 14)}${t('settings.retryFailed')}</button>`
-                : ''
-            }<button class="btn btn-secondary btn-sm" data-a="syncNow" ${sync.state === 'syncing' ? 'disabled' : ''}>${ic('refresh-cw', 14)}${
-              sync.state === 'syncing' ? t('settings.syncingEllipsis') : t('settings.syncNow')
-            }</button></div>`
+          ? `<div class="row" style="gap:8px">${retryButton}<button class="btn btn-secondary btn-sm" data-a="syncNow" ${sync.state === 'syncing' ? 'disabled' : ''}>${ic('refresh-cw', 14)}${syncNowLabel}</button></div>`
           : ''
       }`,
     )}
