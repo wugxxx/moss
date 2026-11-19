@@ -80,11 +80,14 @@ export class MemoryWorkspaceClient implements WorkspaceClient {
         return snapshot;
       case 'tasks.list':
         return listTasks(snapshot, query.options);
-      case 'task.detail':
+      case 'task.detail': {
+        const task = snapshot.tasks.find(item => item.id === query.taskId);
+        if (!task) throw new Error(`Task ${query.taskId} was not found`);
         return {
-          task: snapshot.tasks.find(task => task.id === query.taskId)!,
-          project: snapshot.projects.find(project => project.id === snapshot.tasks.find(task => task.id === query.taskId)?.project) ?? null,
+          task,
+          project: snapshot.projects.find(project => project.id === task.project) ?? null,
         };
+      }
       case 'projects.list':
         return snapshot.projects.filter(project => query.includeArchived || !project.archived);
     }

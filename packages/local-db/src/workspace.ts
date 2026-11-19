@@ -14,6 +14,7 @@ export interface SqliteWorkspaceOptions {
 
 export interface SqliteWorkspace {
   db: DatabaseSync;
+  deviceId: string;
   repository: SqliteWorkspaceRepository;
   client: LocalWorkspaceClient;
   syncRunner: SqliteSyncRunner;
@@ -55,7 +56,7 @@ export function createSqliteWorkspace(db: DatabaseSync, options: SqliteWorkspace
     onCommitted: () => syncRunner.schedule(),
   });
 
-  return { db, repository, client, syncRunner };
+  return { db, deviceId, repository, client, syncRunner };
 }
 
 function getOrCreateDeviceId(db: DatabaseSync, workspaceId: string): string {
