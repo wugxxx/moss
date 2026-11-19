@@ -122,7 +122,8 @@
 .grp .ibtn {
   opacity: 0.6;
 }
-.grp:hover .ibtn {
+.grp:hover .ibtn,
+.grp:focus-within .ibtn {
   opacity: 1;
 }
 .subrows {

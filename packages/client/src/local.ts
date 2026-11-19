@@ -57,9 +57,10 @@ export class LocalWorkspaceClient implements WorkspaceClient {
         return listTasks(snapshot, query.options);
       case 'task.detail': {
         const task = snapshot.tasks.find(item => item.id === query.taskId);
+        if (!task) throw new Error(`Task ${query.taskId} was not found`);
         return {
-          task: task!,
-          project: snapshot.projects.find(project => project.id === task?.project) ?? null,
+          task,
+          project: snapshot.projects.find(project => project.id === task.project) ?? null,
         };
       }
       case 'projects.list':
@@ -67,7 +68,7 @@ export class LocalWorkspaceClient implements WorkspaceClient {
     }
   }
 
-  execute(command: WorkspaceCommand): Promise<CommandResult> {
+  async execute(command: WorkspaceCommand): Promise<CommandResult> {
     const prepared = this.prepareCommand(command);
     const duplicate = this.application.hasCommandResult(prepared.clientCommandId);
     const receipt = this.application.commandReceipt(prepared);
@@ -75,7 +76,7 @@ export class LocalWorkspaceClient implements WorkspaceClient {
       this.emit(receipt.revision, receipt.result.affected);
       this.onCommitted?.([prepared]);
     }
-    return Promise.resolve(receipt.result);
+    return receipt.result;
   }
 
   async executeBatch(commands: WorkspaceCommand[]): Promise<CommandResult[]> {

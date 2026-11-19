@@ -75,5 +75,5 @@ const app = document.getElementById('app');
 if (app) {
   new MutationObserver(() => {
     if (target && !target.isConnected) hide();
-  }).observe(app, { childList: true });
+  }).observe(app, { childList: true, subtree: true });
 }
