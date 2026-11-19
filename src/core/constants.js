@@ -35,6 +35,7 @@ export const STATUSES = [
   },
 ];
 export const ST = Object.fromEntries(STATUSES.map(s => [s.id, s]));
+export const statusMeta = id => ST[id] || ST.todo;
 export const PRIOS = [
   {
     id: 'urgent',
@@ -73,6 +74,7 @@ export const PRIOS = [
   },
 ];
 export const PR = Object.fromEntries(PRIOS.map(p => [p.id, p]));
+export const priorityMeta = id => PR[id] || PR.none;
 export const LABEL_COLORS = LABEL_COLOR_IDS.map(id => ({ id, c: `var(--${id})` }));
 export const labelColorValue = value => LABEL_COLORS.find(color => color.id === value)?.c || LABEL_COLORS.at(-1).c;
 export const PSTAT = {
@@ -107,6 +109,7 @@ export const PSTAT = {
     c: 'var(--green)',
   },
 };
+export const projectStatusMeta = id => PSTAT[id] || PSTAT.planning;
 export const PCOLORS = {
   indigo: '#4e765f',
   blue: '#7899a0',

@@ -99,6 +99,7 @@ export function timelineHtml(ts, key, p) {
         .filter(d => rowY[d] !== null && rowY[d] !== undefined && rowY[t.id] !== null && rowY[t.id] !== undefined)
         .map(d => {
           const a = task(d);
+          if (!a) return '';
           const x1 = X(a.due) + dw;
           const y1 = rowY[d];
           const s = t.start && t.start <= t.due ? t.start : t.due;

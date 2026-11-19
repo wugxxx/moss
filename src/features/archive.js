@@ -1,7 +1,7 @@
 /* ---------- archive ---------- */
 import { ago, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PSTAT } from '../core/constants.js';
+import { projectStatusMeta } from '../core/constants.js';
 import { D, S, proj } from '../core/store.js';
 import { empty, pIcon, stIcon } from '../ui/helpers.js';
 import { t as tr } from '../i18n/index.js';
@@ -34,7 +34,7 @@ export function archiveBody() {
       : `<div class="panel">${empty('archive', tr('archive.noTasks'), tr('archive.noTasksHelp'), '')}</div>`;
   } else {
     body = ps.length
-      ? `<div class="panel" style="overflow:hidden">${ps.map(p => row(pIcon(p, '', 14), esc(p.name), `${tr('common.tasks', { count: D().tasks.filter(t => t.project === p.id).length })} · ${PSTAT[p.status].name}`, p.archivedAt ? tr('archive.archivedAt', { when: ago(p.archivedAt) }) : tr('archive.archived'), 'restoreProject', 'delProject', p.id)).join('')}</div>`
+      ? `<div class="panel" style="overflow:hidden">${ps.map(p => row(pIcon(p, '', 14), esc(p.name), `${tr('common.tasks', { count: D().tasks.filter(t => t.project === p.id).length })} · ${projectStatusMeta(p.status).name}`, p.archivedAt ? tr('archive.archivedAt', { when: ago(p.archivedAt) }) : tr('archive.archived'), 'restoreProject', 'delProject', p.id)).join('')}</div>`
       : `<div class="panel">${empty('archive', tr('archive.noProjects'), tr('archive.noProjectsHelp'), '')}</div>`;
   }
   return `<div class="tabs" style="margin-bottom:14px" role="tablist" aria-label="${tr('archive.tab')}">${[

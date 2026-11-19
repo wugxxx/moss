@@ -2,9 +2,9 @@
 import { MOD, clamp, esc } from '../core/utils.js';
 import { LOGO } from '../core/brand.js';
 import { ic } from '../core/icons.js';
-import { PSTAT } from '../core/constants.js';
+import { projectStatusMeta } from '../core/constants.js';
 import { D, S, allTasks, pColor, proj } from '../core/store.js';
-import { FT, hl, stIcon } from '../ui/helpers.js';
+import { fileInfo, hl, stIcon } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
 import { go, render } from '../shell/render.js';
 import { sortTasks } from '../shell/view-engine.js';
@@ -64,7 +64,7 @@ export function paletteItems() {
         items: recent.map(t => ({
           html: stIcon(t.status),
           name: t.title,
-          sub: proj(t.project).name,
+          sub: proj(t.project)?.name ?? '',
           r: t.key,
           run: () => A.openTask({ dataset: { id: t.id } }),
         })),
@@ -113,7 +113,7 @@ export function paletteItems() {
       name: tr('palette.tasks'),
       items: r.tasks
         .slice(0, lim)
-        .map(t => ({ html: stIcon(t.status), name: t.title, sub: proj(t.project).name, r: t.key, run: () => A.openTask({ dataset: { id: t.id } }) })),
+        .map(t => ({ html: stIcon(t.status), name: t.title, sub: proj(t.project)?.name ?? '', r: t.key, run: () => A.openTask({ dataset: { id: t.id } }) })),
     });
   if (sc === 'all' || sc === 'projects')
     groups.push({
@@ -121,7 +121,7 @@ export function paletteItems() {
       items: r.projects.slice(0, lim).map(p => ({
         html: `<span class="pdot" style="--c:${pColor(p)}"></span>`,
         name: p.name,
-        sub: PSTAT[p.status].name,
+        sub: projectStatusMeta(p.status).name,
         run: () => go('project', { id: p.id }),
       })),
     });
@@ -129,9 +129,9 @@ export function paletteItems() {
     groups.push({
       name: tr('palette.files'),
       items: r.files.slice(0, lim).map(f => ({
-        icon: FT[f.type].i,
+        icon: fileInfo(f.type).i,
         name: f.name,
-        sub: proj(f.project).name,
+        sub: proj(f.project)?.name ?? '',
         r: f.size,
         run: () => openModal({ type: 'filePreview', file: f, tid: f.task }),
       })),

@@ -1,7 +1,7 @@
 /* ---------- filter engine ---------- */
 import { DAY, TODAY, diffD, esc, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PR, PRIOS, STATUSES } from '../core/constants.js';
+import { PRIOS, STATUSES, priorityMeta } from '../core/constants.js';
 import { S, isOver, labelColor, labelName, labels, pColor, proj, visibleProjects } from '../core/store.js';
 import { prIcon, stIcon } from '../ui/helpers.js';
 import { t } from '../i18n/index.js';
@@ -152,7 +152,7 @@ export function sortTasks(ts, s) {
       title: item => item.title.toLowerCase(),
       due: item => item.due || '9999',
       start: item => item.start || '9999',
-      priority: item => -PR[item.priority || 'none'].w,
+      priority: item => -priorityMeta(item.priority).w,
       status: item => STATUSES.findIndex(x => x.id === item.status),
       created: item => -item.created,
       updated: item => -item.updated,

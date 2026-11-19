@@ -10,6 +10,7 @@ import { t as tr } from '../i18n/index.js';
 
 export const subOf = (t, sid) => t && t.subtasks.find(s => s.id === sid);
 A.openSub = el => {
+  if (!task(el.dataset.id)) return;
   S.ui.subOpen = { tid: el.dataset.id, sid: el.dataset.sid };
   S.ui.pop = null;
   render();
@@ -29,6 +30,7 @@ A.rmSub = el => {
 };
 A.subNav = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const i = t.subtasks.findIndex(s => s.id === S.ui.subOpen?.sid) + +el.dataset.d;
   if (t.subtasks[i]) {
     S.ui.subOpen = { tid: t.id, sid: t.subtasks[i].id };
@@ -37,6 +39,7 @@ A.subNav = el => {
 };
 BLUR.commitSubTitle = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const s = subOf(t, el.dataset.sid);
   const v = el.value.trim();
   if (s && v && v !== s.title) {
@@ -53,6 +56,7 @@ BLUR.commitSubTitle = el => {
 };
 IN.subNote = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const s = subOf(t, el.dataset.sid);
   if (s) {
     void runCommand(
@@ -68,6 +72,7 @@ IN.subNote = el => {
 };
 A.promoteSub = el => {
   const t = task(el.dataset.id);
+  if (!t) return;
   const s = subOf(t, el.dataset.sid);
   if (!s) return;
   void runCommand('subtask.promote', { subtaskId: s.id }, t.id).then(result => {

@@ -1,6 +1,6 @@
 /* ---------- drag & drop ---------- */
 import { $, $$, addD, diffD, fmtDate, iso, parse } from '../core/utils.js';
-import { PR, ST } from '../core/constants.js';
+import { PR, ST, statusMeta } from '../core/constants.js';
 import { D, S, isTaskActive, proj, save, task } from '../core/store.js';
 import { SIDE_DEFAULT, SIDE_MAX, SIDE_MIN, sideWidth } from '../core/theme.js';
 import { toast } from '../ui/toast.js';
@@ -151,6 +151,7 @@ document.addEventListener('drop', e => {
   clearDropMarks();
   if (d.type === 'card' && d.col) {
     const t = task(d.id);
+    if (!t) return;
     const colTs = D()
       .tasks.filter(x => x.status === d.col && x.id !== t.id && isTaskActive(x))
       .sort((a, b) => a.order - b.order);
@@ -164,11 +165,12 @@ document.addEventListener('drop', e => {
     const moved = t.status !== d.col;
     fxSet({ moved: t.id });
     void runCommand('task.move', { order, ...(moved ? { status: d.col } : {}) }, t.id).then(result => {
-      if (result && moved) toast(tr('toast.movedTaskToStatus', { title: t.title, status: ST[d.col].name }), { ms: 2200 });
+      if (result && moved) toast(tr('toast.movedTaskToStatus', { title: t.title, status: statusMeta(d.col).name }), { ms: 2200 });
     });
   } else if (d.type === 'row' && d.target) {
     const t = task(d.id),
       tg = task(d.target);
+    if (!t || !tg) return;
     const key = d.lkey;
     const v = key ? viewOf(key) : null;
     const all = D()
@@ -201,6 +203,7 @@ document.addEventListener('drop', e => {
     });
   } else if (d.type === 'cal' && d.day) {
     const t = task(d.id);
+    if (!t) return;
     if (t.due === d.day) return;
     const len = t.start && t.due ? diffD(parse(t.due), parse(t.start)) : null;
     fxSet({ moved: t.id });

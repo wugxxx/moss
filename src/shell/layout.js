@@ -1,7 +1,7 @@
 /* ---------- shell ---------- */
 import { TODAY, diffD, esc, parse } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
-import { PSTAT } from '../core/constants.js';
+import { projectStatusMeta } from '../core/constants.js';
 import { D, S, allTasks, pColor, proj, visibleProjects } from '../core/store.js';
 import { av } from '../ui/helpers.js';
 import { SIDE_MAX, SIDE_MIN, sideWidth } from '../core/theme.js';
@@ -104,7 +104,7 @@ export function renderSidebar() {
               <span class="pico" style="--c:${pColor(p)}" ${u.collapsed ? '' : `data-a="toggleExpand" data-id="${p.id}" aria-label="${t('nav.toggleSubPages')}"`}>${ic(p.icon, 12)}</span>
               <span class="trunc">${esc(p.name)}</span>
               ${p.fav ? `<span class="fav">${ic('star', 11)}</span>` : ''}
-              <span class="sdot" style="background:${PSTAT[p.status].c}" title="${PSTAT[p.status].name}"></span>
+              <span class="sdot" style="background:${projectStatusMeta(p.status).c}" title="${projectStatusMeta(p.status).name}"></span>
               <span class="hov"><span class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="project" data-id="${p.id}" aria-label="${t('nav.projectOptions')}">${ic('ellipsis', 14)}</span><span class="ibtn ibtn-xs" data-a="toggleExpand" data-id="${p.id}" aria-label="${t('nav.expand')}">${ic('chevron-right', 13, 'chev ' + (open ? 'open' : ''))}</span></span>
             </div>
             <div class="sub ${open && !u.collapsed ? 'open' : ''}">

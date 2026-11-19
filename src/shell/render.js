@@ -115,8 +115,8 @@ export function tryFocus(key) {
 export function pageTitle() {
   const u = S.ui;
   let title = ROUTE_NAMES[u.route] || t('nav.notFound');
-  if (u.route === 'project' && proj(u.params.id))
-    title = `${(projectTabs().find(x => x[0] === u.params.tab) || [0, t('common.savedView')])[1]} · ${proj(u.params.id).name}`;
+  const project = u.route === 'project' ? proj(u.params.id) : null;
+  if (project) title = `${(projectTabs().find(x => x[0] === u.params.tab) || [0, t('common.savedView')])[1]} · ${project.name}`;
   return `${title} · ${D().ws.name}`;
 }
 /* Anything clickable is keyboard-reachable: non-native [data-a] controls get a role and a tab stop. */

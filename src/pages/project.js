@@ -3,7 +3,7 @@
    ===================================================================== */
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PSTAT } from '../core/constants.js';
+import { projectStatusMeta } from '../core/constants.js';
 import { D, S, proj, tasksOf } from '../core/store.js';
 import { empty, pIcon } from '../ui/helpers.js';
 import { applyView, groupTasks, viewOf, viewToolbar } from '../shell/view-engine.js';
@@ -39,6 +39,7 @@ export function savedViewName(view) {
 export function pageProject() {
   const p = proj(S.ui.params.id);
   if (!p) return page404();
+  const status = projectStatusMeta(p.status);
   const tab = S.ui.params.tab || 'board';
   const tabs = projectTabs();
   const views = D().savedViews.filter(v => v.project === p.id);
@@ -66,7 +67,7 @@ export function pageProject() {
         ${pIcon(p, 'lg', 18)}
         <h1>${esc(p.name)}</h1>
         <button class="ibtn ibtn-sm" data-a="toggleFavProj" data-id="${p.id}" data-tip="${p.fav ? t('project.removeFavorite') : t('project.addFavorite')}" aria-pressed="${p.fav}" aria-label="${t('project.favorite')}" style="${p.fav ? 'color:var(--amber-ink)' : ''}">${ic('star', 15)}</button>
-        <button class="pillbtn bordered" data-a="pop" data-pop="pstatus" data-id="${p.id}" aria-label="${t('project.projectStatus')}" style="height:24px"><span class="pdot" style="--c:${PSTAT[p.status].c};border-radius:50%;width:7px;height:7px"></span>${PSTAT[p.status].name}${ic('chevron-down', 12)}</button>
+        <button class="pillbtn bordered" data-a="pop" data-pop="pstatus" data-id="${p.id}" aria-label="${t('project.projectStatus')}" style="height:24px"><span class="pdot" style="--c:${status.c};border-radius:50%;width:7px;height:7px"></span>${status.name}${ic('chevron-down', 12)}</button>
         <span class="sp"></span>
         <div class="row" style="gap:4px">
           <button class="ibtn ibtn-sm" data-a="editProject" data-id="${p.id}" data-tip="${t('project.projectSettings')}" aria-label="${t('project.projectSettings')}">${ic('settings', 15)}</button>
