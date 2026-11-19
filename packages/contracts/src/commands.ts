@@ -1,4 +1,5 @@
 import type {
+  AffectedEntities,
   Attachment,
   CalendarEvent,
   EntityId,
@@ -35,6 +36,7 @@ export interface TaskCreateInput {
   labels?: string[];
   subtasks?: Subtask[];
   attachments?: Attachment[];
+  deps?: EntityId[];
   desc?: string;
   recur?: string | null;
   fav?: boolean;
@@ -75,7 +77,7 @@ export type TaskCommand =
   | (CommandContext & {
       type: 'task.move';
       entityId: EntityId;
-      payload: { order: number; status?: TaskStatus; projectId?: EntityId };
+      payload: { order: number; status?: TaskStatus; project?: EntityId };
     })
   | (CommandContext & {
       type: 'task.archive';
@@ -266,7 +268,7 @@ export type CommandResult =
   | {
       ok: true;
       commandId: string;
-      affected: { type: 'task' | 'project' | 'workspace'; ids: EntityId[] };
+      affected: AffectedEntities;
       revision: number;
     }
   | {

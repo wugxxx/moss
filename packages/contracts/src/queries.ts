@@ -1,4 +1,4 @@
-import type { EntityId, Project, Task, WorkspaceSnapshot } from './entities.js';
+import type { AffectedEntities, EntityId, Project, Task, WorkspaceSnapshot } from './entities.js';
 
 export interface TaskListOptions {
   projectId?: EntityId;
@@ -22,5 +22,5 @@ export type WorkspaceQueryResult = WorkspaceSnapshot | Task[] | TaskDetail | Pro
 
 export interface ChangeSet {
   revision: number;
-  affected: { type: 'task' | 'project' | 'workspace'; ids: EntityId[] };
+  affected: AffectedEntities;
 }

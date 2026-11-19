@@ -1,4 +1,4 @@
-import type { Task, TaskPriority, TaskStatus } from '@moss/contracts';
+import type { IsoDate, Task, TaskPriority, TaskStatus } from '@moss/contracts';
 
 export const TASK_STATUSES: TaskStatus[] = ['backlog', 'todo', 'progress', 'review', 'done'];
 export const TASK_PRIORITIES: TaskPriority[] = ['urgent', 'high', 'medium', 'low', 'none'];
@@ -10,10 +10,10 @@ export const RECURRENCE_DAYS: Record<string, number> = {
   Monthly: 30,
 };
 
-export function addDays(isoDate: string, days: number): string {
+export function addDays(isoDate: IsoDate, days: number): IsoDate {
   const date = new Date(`${isoDate}T00:00:00`);
   date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
+  return date.toISOString().slice(0, 10) as IsoDate;
 }
 
 export function taskOrder(tasks: Task[]): number {

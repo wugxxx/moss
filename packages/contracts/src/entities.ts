@@ -1,9 +1,53 @@
 export type EntityId = string;
-export type IsoDate = string;
-export type IsoTimestamp = string;
+/** Calendar date in `YYYY-MM-DD` form. */
+export type IsoDate = `${number}-${number}-${number}`;
+/** ISO-8601 timestamp with a time component. */
+export type IsoTimestamp = `${IsoDate}T${number}:${number}:${number}${string}`;
 
 export type TaskStatus = 'backlog' | 'todo' | 'progress' | 'review' | 'done';
 export type TaskPriority = 'urgent' | 'high' | 'medium' | 'low' | 'none';
+export type ProjectStatus = 'planning' | 'active' | 'risk' | 'hold' | 'complete';
+export type MemberRole = 'Owner' | 'Admin' | 'Member' | 'Guest';
+export type MemberStatus = 'active' | 'invited' | 'inactive' | 'suspended';
+export type ActivityVerb =
+  | 'completed'
+  | 'moved'
+  | 'renamed'
+  | 'assigned'
+  | 'changed priority of'
+  | 'changed due date of'
+  | 'changed start date of'
+  | 'updated labels on'
+  | 'set repeat on'
+  | 'estimated'
+  | 'updated dependencies of'
+  | 'added subtask to'
+  | 'removed a subtask from'
+  | 'updated subtasks on'
+  | 'added a file to'
+  | 'removed a file from'
+  | 'updated the description of'
+  | 'updated'
+  | 'renamed project'
+  | 'changed status of project'
+  | 'updated project'
+  | 'created'
+  | 'archived'
+  | 'restored'
+  | 'created project'
+  | 'commented on';
+
+export type EntityKind = 'workspace' | 'member' | 'project' | 'task' | 'comment' | 'file' | 'savedView' | 'event' | 'label';
+
+export interface EntityReference {
+  type: EntityKind;
+  ids: EntityId[];
+}
+
+/** Primary entities touched by a command plus any rows removed or rewritten by cascade. */
+export interface AffectedEntities extends EntityReference {
+  cascaded?: EntityReference[];
+}
 
 export interface Subtask {
   id: EntityId;
@@ -67,7 +111,7 @@ export interface Project {
   name: string;
   icon: string;
   color: string;
-  status: string;
+  status: ProjectStatus;
   team: string;
   lead: EntityId;
   due: IsoDate;
@@ -88,11 +132,11 @@ export interface Member {
   id: EntityId;
   name: string;
   email: string;
-  role: string;
+  role: MemberRole;
   team: string;
   title: string;
   c: string;
-  status: string;
+  status: MemberStatus;
   last: number | null;
   tz: string;
 }
@@ -109,7 +153,7 @@ export interface Comment {
 export interface Activity {
   id: EntityId;
   by: EntityId | null;
-  verb: string;
+  verb: ActivityVerb;
   task: EntityId | null;
   project: EntityId | null;
   at: number;
@@ -148,6 +192,30 @@ export interface CalendarEvent {
   notes?: string;
 }
 
+export interface WorkspaceSummary {
+  id: EntityId;
+  name: string;
+  c?: string;
+  plan?: string;
+  brand?: boolean;
+  [key: string]: unknown;
+}
+
+export interface NotificationRecord {
+  id: EntityId;
+  [key: string]: unknown;
+}
+
+export interface SessionRecord {
+  id: EntityId;
+  [key: string]: unknown;
+}
+
+export interface InvoiceRecord {
+  id: EntityId;
+  [key: string]: unknown;
+}
+
 export interface WorkspaceSnapshot {
   ws: {
     name: string;
@@ -155,7 +223,7 @@ export interface WorkspaceSnapshot {
     c?: string;
     brand?: boolean;
   };
-  workspaces: Array<Record<string, unknown>>;
+  workspaces: WorkspaceSummary[];
   me: EntityId;
   members: Member[];
   projects: Project[];
@@ -163,14 +231,14 @@ export interface WorkspaceSnapshot {
   labels: LabelDefinition[];
   comments: Comment[];
   activity: Activity[];
-  notifs: Array<Record<string, unknown>>;
+  notifs: NotificationRecord[];
   files: FileRecord[];
   events: CalendarEvent[];
   projOrder: EntityId[];
   savedViews: SavedView[];
   recentSearches: string[];
-  sessions: Array<Record<string, unknown>>;
-  invoices: Array<Record<string, unknown>>;
+  sessions: SessionRecord[];
+  invoices: InvoiceRecord[];
   tfa: boolean;
   notifPrefs: Record<string, boolean>;
 }
