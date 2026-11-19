@@ -349,6 +349,12 @@
   .skip {
     transition: none;
   }
+  .side {
+    transition: none;
+  }
+  .side-scrim {
+    animation: none;
+  }
   .sk {
     animation: none;
     opacity: 0.85;
@@ -367,8 +373,16 @@
   transform: none;
 }
 :root[data-motion='reduce'] .prog > i,
-:root[data-motion='reduce'] .toggle::after {
+:root[data-motion='reduce'] .toggle::after,
+:root[data-motion='reduce'] .sitem .chev,
+:root[data-motion='reduce'] .skip {
   transition: none;
+}
+:root[data-motion='reduce'] .side {
+  transition: none;
+}
+:root[data-motion='reduce'] .side-scrim {
+  animation: none;
 }
 :root[data-motion='reduce'] .sk {
   animation: none;

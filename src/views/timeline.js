@@ -7,6 +7,8 @@ import { applyView, groupTasks, viewOf, viewToolbar } from '../shell/view-engine
 import { startOfWeek } from './calendar.js';
 import { t as tr } from '../i18n/index.js';
 
+const TL_ROW_H = 36;
+
 export function tlControls() {
   return `<div class="seg" style="margin-left:4px">${[
     ['week', tr('timeline.weeks')],
@@ -40,12 +42,11 @@ export function timelineHtml(ts, key, p) {
     if (g !== 'none') rows.push({ type: 'g', G });
     G.tasks.sort((a, b) => ((a.start || a.due) > (b.start || b.due) ? 1 : -1)).forEach(t => rows.push({ type: 't', t }));
   });
-  const RH = 36;
-  const H = rows.length * RH;
+  const H = rows.length * TL_ROW_H;
   const W = nDays * dw;
   const rowY = {};
   rows.forEach((r, i) => {
-    if (r.type === 't') rowY[r.t.id] = i * RH + RH / 2;
+    if (r.type === 't') rowY[r.t.id] = i * TL_ROW_H + TL_ROW_H / 2;
   });
   // header
   let months = [],
@@ -79,7 +80,7 @@ export function timelineHtml(ts, key, p) {
   const glines = Array.from({ length: nDays / 7 }, (_, i) => `<div class="tl-gl" style="left:${i * 7 * dw}px"></div>`).join('');
   const bars = rows
     .map((r, i) => {
-      const y = i * RH;
+      const y = i * TL_ROW_H;
       if (r.type === 'g') return `<div class="tl-rowbg g" style="top:${y}px"></div>`;
       if (r.type === 'ms') return `<div class="tl-rowbg" style="top:${y}px"></div>` + msLane(ms, X, dw, y);
       const t = r.t;
@@ -89,7 +90,7 @@ export function timelineHtml(ts, key, p) {
       const w = Math.max(dw, (diffD(parse(t.due), parse(s)) + 1) * dw);
       const c = g === 'status' || g === 'none' ? pColor(pp) : `var(--st-${t.status})`;
       const inside = w > 110;
-      return `<div class="tl-rowbg" style="top:${y}px"></div><div class="bar ${t.status === 'done' ? 'done' : ''}" style="--c:${c};left:${x}px;top:${y + 7}px;width:${w}px" data-bar="${t.id}" data-dw="${dw}" data-a="openTask" data-id="${t.id}" data-ctx="task" title="${esc(t.title)} · ${fmtDate(s)} → ${fmtDate(t.due)}"><span class="pf" style="width:${taskProg(t)}%"></span>${inside ? `<span class="trunc">${esc(t.title)}</span>` : ''}</div>${inside ? '' : `<div class="bar-lbl" style="left:${x + w + 8}px;top:${y + 10}px">${esc(t.title)}</div>`}`;
+      return `<div class="tl-rowbg" style="top:${y}px"></div><div class="bar ${t.status === 'done' ? 'done' : ''}" style="--c:${c};left:${x}px;top:calc(${y}px + (var(--tl-row-h) - var(--tl-bar-h)) / 2);width:${w}px" data-bar="${t.id}" data-dw="${dw}" data-a="openTask" data-id="${t.id}" data-ctx="task" title="${esc(t.title)} · ${fmtDate(s)} → ${fmtDate(t.due)}"><span class="pf" style="width:${taskProg(t)}%"></span>${inside ? `<span class="trunc">${esc(t.title)}</span>` : ''}</div>${inside ? '' : `<div class="bar-lbl" style="left:${x + w + 8}px;top:calc(${y}px + (var(--tl-row-h) - 18px) / 2)">${esc(t.title)}</div>`}`;
     })
     .join('');
   // dependency paths
@@ -128,7 +129,7 @@ export function timelineHtml(ts, key, p) {
       `<button class="btn btn-primary btn-sm" data-a="newTask" ${p ? `data-project="${p.id}"` : ''}>${ic('plus', 14)}${tr('common.newTask')}</button>`,
     );
   const todayX = diffD(TODAY, rs) * dw;
-  return `<div class="tl" data-tl-today="${todayX}" data-tl-key="${key}">
+  return `<div class="tl" style="--tl-row-h:${TL_ROW_H}px" data-tl-today="${todayX}" data-tl-key="${key}">
     <div class="tl-left"><div class="tl-head">${tr('timeline.task')}</div><div class="tl-rows" id="tl-rows">${left}<div style="height:40px"></div></div></div>
     <div class="tl-right" id="tl-right" data-keep="tl:${key}:${S.ui.tlZoom}">
       <div class="tl-head" style="width:${W}px"><div class="tl-months">${months.map(m => `<div style="width:${m.n * dw}px"><span>${monthLong(m.d.getMonth())} ${m.d.getFullYear()}</span></div>`).join('')}</div><div class="tl-days">${days}</div></div>

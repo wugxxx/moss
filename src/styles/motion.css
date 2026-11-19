@@ -265,16 +265,30 @@
   }
 }
 :root[data-motion='reduce'] .fx-route > .page > *,
+:root[data-motion='reduce'] .fx-route > .fullstate,
+:root[data-motion='reduce'] .fx-route .grid2 > * > *,
+:root[data-motion='reduce'] .fx-route .bar,
 :root[data-motion='reduce'] .pbody.fx-tab > *,
+:root[data-motion='reduce'] .pbody.fx-tab .kcard,
 :root[data-motion='reduce'] .drawer.enter .drawer-b > *,
-:root[data-motion='reduce'] .kcard.fx-moved {
+:root[data-motion='reduce'] .kcard.fx-moved,
+:root[data-motion='reduce'] .cev.fx-moved,
+:root[data-motion='reduce'] .wcard.fx-moved,
+:root[data-motion='reduce'] .fx-done .check {
   animation: fadeOnly 0.12s both !important;
 }
 :root[data-motion='reduce'] .fx-route .prog > i,
 :root[data-motion='reduce'] .fx-route .stackbar i {
   animation: none !important;
 }
+:root[data-motion='reduce'] .fx-done .tt,
+:root[data-motion='reduce'] .fx-done .title {
+  animation: none;
+  background: none;
+  text-decoration: line-through !important;
+}
 :root[data-motion='reduce'] .pcard:hover,
-:root[data-motion='reduce'] .kcard:hover {
+:root[data-motion='reduce'] .kcard:hover,
+:root[data-motion='reduce'] .check:active {
   transform: none;
 }

@@ -1,14 +1,7 @@
 import { focusCounts } from '../core/focus-stats.js';
+import { priorityWeight } from '../core/constants.js';
 
-const PRIORITY_WEIGHT = {
-  urgent: 4,
-  high: 3,
-  medium: 2,
-  low: 1,
-  none: 0,
-};
-
-const priorityOf = task => PRIORITY_WEIGHT[task.priority] ?? 0;
+const priorityOf = task => priorityWeight(task.priority);
 
 function compareToday(a, b) {
   return priorityOf(b) - priorityOf(a) || (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title);
