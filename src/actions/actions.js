@@ -27,6 +27,7 @@ import { toast } from '../ui/toast.js';
 import { focusKey, fxSet, go, render } from '../shell/render.js';
 import { viewOf } from '../shell/view-engine.js';
 import { TEMPLATES, closeModal, openModal } from '../overlays/modals.js';
+import { paletteRunAt } from '../overlays/palette.js';
 import { closePop, openPop, tgt } from '../overlays/popovers.js';
 import { workspace } from '../core/workspace-client.js';
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_PREVIEW_BYTES } from '@moss/client';
@@ -683,45 +684,51 @@ A.submitTask = async () => {
       patch.desc = f.desc ? `<p>${esc(f.desc)}</p>` : '';
     if (files.length) patch.attachments = [...t.attachments, ...files];
     S.ui.modals.pop();
-    S.ui.taskSaving = false;
-    void runCommand('task.patch', { patch }, t.id).then(result => {
-      if (!result) {
-        void removeStoredFiles(files);
-        return;
-      }
-      toast(tr('toast.changesSaved'));
-    });
+    void runCommand('task.patch', { patch }, t.id)
+      .then(result => {
+        if (!result) {
+          void removeStoredFiles(files);
+          return;
+        }
+        toast(tr('toast.changesSaved'));
+      })
+      .finally(() => {
+        S.ui.taskSaving = false;
+      });
     return;
   }
   const fileCount = files.length;
   if (!f.more) S.ui.modals.pop();
-  S.ui.taskSaving = false;
   void runCommand('task.create', {
     ...base,
     projectId: f.project,
     desc: f.desc ? `<p>${esc(f.desc)}</p>` : '',
     attachments: files,
-  }).then(result => {
-    if (!result) {
-      void removeStoredFiles(files);
-      return;
-    }
-    const id = result.affected.ids[0];
-    if (f.more) {
-      Object.assign(f, { title: '', desc: '', subtasks: [], files: [] });
+  })
+    .then(result => {
+      if (!result) {
+        void removeStoredFiles(files);
+        return;
+      }
+      const id = result.affected.ids[0];
+      if (f.more) {
+        Object.assign(f, { title: '', desc: '', subtasks: [], files: [] });
+        render();
+        $('#f-title')?.focus();
+        toast(fileCount && !workspace.attachments ? tr('toast.taskCreatedMetadata') : tr('toast.taskCreated'), { ms: 2600 });
+        return;
+      }
+      fxSet({ added: id });
       render();
-      $('#f-title')?.focus();
-      toast(fileCount && !workspace.attachments ? tr('toast.taskCreatedMetadata') : tr('toast.taskCreated'), { ms: 2600 });
-      return;
-    }
-    fxSet({ added: id });
-    render();
-    toast(fileCount && !workspace.attachments ? tr('toast.taskCreatedMetadata') : tr('toast.taskCreated'), {
-      action: tr('common.open'),
-      onAction: () => A.openTask({ dataset: { id } }),
-      ms: 2600,
+      toast(fileCount && !workspace.attachments ? tr('toast.taskCreatedMetadata') : tr('toast.taskCreated'), {
+        action: tr('common.open'),
+        onAction: () => A.openTask({ dataset: { id } }),
+        ms: 2600,
+      });
+    })
+    .finally(() => {
+      S.ui.taskSaving = false;
     });
-  });
 };
 
 async function removeStoredFiles(files) {
@@ -777,6 +784,7 @@ A.commitComposer = () => {
   const el = $('#composer-in');
   const v = String(el?.value ?? c?.draft ?? '').trim();
   if (!c) return;
+  if (S.ui.composerSaving) return;
   if (!v) {
     A.cancelComposer();
     return;
@@ -791,23 +799,28 @@ A.commitComposer = () => {
     toast(tr('toast.chooseProject'), { kind: 'err' });
     return;
   }
-  void runCommand('task.create', { ...f, projectId: f.project }, null, { render: false }).then(result => {
-    if (!result) {
-      c.draft = v;
-      render();
-      const input = $('#composer-in');
-      input?.focus();
-      input?.setSelectionRange(v.length, v.length);
-      return;
-    }
-    fxSet({ added: result.affected.ids[0] });
-    A.cancelComposer();
-    toast(tr('toast.taskCreated'), {
-      action: tr('common.open'),
-      onAction: () => A.openTask({ dataset: { id: result.affected.ids[0] } }),
-      ms: 2400,
+  S.ui.composerSaving = true;
+  void runCommand('task.create', { ...f, projectId: f.project }, null, { render: false })
+    .then(result => {
+      if (!result) {
+        c.draft = v;
+        render();
+        const input = $('#composer-in');
+        input?.focus();
+        input?.setSelectionRange(v.length, v.length);
+        return;
+      }
+      fxSet({ added: result.affected.ids[0] });
+      A.cancelComposer();
+      toast(tr('toast.taskCreated'), {
+        action: tr('common.open'),
+        onAction: () => A.openTask({ dataset: { id: result.affected.ids[0] } }),
+        ms: 2400,
+      });
+    })
+    .finally(() => {
+      S.ui.composerSaving = false;
     });
-  });
 };
 IN.composer = el => {
   if (S.ui.composer) S.ui.composer.draft = el.value;
@@ -1096,15 +1109,27 @@ document.addEventListener('input', e => {
 });
 
 const descriptionSaveTimers = new Map();
+const descriptionSaveChains = new Map();
 function scheduleDescriptionSave(taskId, desc) {
   S.ui.descDrafts.set(taskId, desc);
   clearTimeout(descriptionSaveTimers.get(taskId));
   descriptionSaveTimers.set(
     taskId,
-    setTimeout(async () => {
+    setTimeout(() => {
       descriptionSaveTimers.delete(taskId);
-      const result = await runCommand('task.patch', { patch: { desc } }, taskId, { render: false });
-      if (result && S.ui.descDrafts.get(taskId) === desc) S.ui.descDrafts.delete(taskId);
+      const previous = descriptionSaveChains.get(taskId) || Promise.resolve();
+      const chain = previous
+        .then(() => runCommand('task.patch', { patch: { desc } }, taskId, { render: false }))
+        .then(result => {
+          if (result && S.ui.descDrafts.get(taskId) === desc) S.ui.descDrafts.delete(taskId);
+        })
+        .catch(() => {
+          /* the next keystroke retries with the latest draft */
+        });
+      descriptionSaveChains.set(taskId, chain);
+      void chain.finally(() => {
+        if (descriptionSaveChains.get(taskId) === chain) descriptionSaveChains.delete(taskId);
+      });
     }, 500),
   );
 }
@@ -1883,11 +1908,7 @@ IN.palQ = el => {
   render();
 };
 A.palRun = el => {
-  const it = S.ui.palette?._flat?.[+el.dataset.i];
-  if (!it) return;
-  S.ui.palette = null;
-  render();
-  it.run();
+  paletteRunAt(+el.dataset.i);
 };
 IN.searchQ = el => {
   S.ui.searchQ = el.value;

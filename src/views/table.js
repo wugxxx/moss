@@ -62,11 +62,7 @@ export function tcell(t, c) {
 }
 export function tableHtml(ts, key, p) {
   const v = viewOf(key);
-  if (p && !v._projHidden) {
-    v._projHidden = true;
-    v.hidden = v.hidden.includes('project') ? v.hidden : [...v.hidden, 'project'];
-  }
-  const cols = TCOLS.filter(c => c[0] === 'title' || !v.hidden.includes(c[0]));
+  const cols = TCOLS.filter(c => c[0] === 'title' || ((!p || c[0] !== 'project') && !v.hidden.includes(c[0])));
   const w = c => v.colW[c[0]] || c[1];
   const groups = groupTasks(ts, v.group);
   const totalW = cols.reduce((a, c) => a + w(c), 0);

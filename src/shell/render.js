@@ -4,6 +4,7 @@
 import { $, $$, refreshToday, sanitizeHtml } from '../core/utils.js';
 import { D, S, proj } from '../core/store.js';
 import { applyPrefs } from '../core/theme.js';
+import { workspace } from '../core/workspace-client.js';
 import { enhanceSelects, selectMenu } from '../ui/select.js';
 import { renderShell } from './layout.js';
 import { projectTabs } from '../pages/project.js';
@@ -57,15 +58,20 @@ export const ROUTE_ICONS = {
   settings: 'settings',
 };
 
+function sameParams(a, b) {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && a[key] === b[key]);
+}
 export function go(route, params = {}, opt = {}) {
-  if (route === 'project' && !params.tab) params.tab = 'board';
-  const same = S.ui.route === route && JSON.stringify(S.ui.params) === JSON.stringify(params);
+  const next = { ...params };
+  if (route === 'project' && !next.tab) next.tab = 'board';
+  const same = S.ui.route === route && sameParams(S.ui.params || {}, next);
   if (!same && !opt.back && !opt.forward) {
     S.ui.history.push({ route: S.ui.route, params: { ...S.ui.params } });
     S.ui.forward = [];
   }
   S.ui.route = route;
-  S.ui.params = params;
+  S.ui.params = next;
   S.ui.mnav = false;
   S.ui.sel.clear();
   S.ui.pop = null;
@@ -248,11 +254,37 @@ export function render() {
 export function afterRender() {
   selectMenu.close();
   enhanceSelects();
+  ensureSyncStatus();
   placePop();
   $$('textarea[data-autosize]').forEach(autosize);
   const pal = $('#pal-in');
   if (pal && document.activeElement !== pal && !S.ui.pop) pal.focus();
   if ((S.ui.route === 'project' && S.ui.params.tab === 'timeline') || S.ui.route === 'timeline') tlAfter();
+}
+function ensureSyncStatus() {
+  if (S.ui.route !== 'settings' || S.ui.params.sec !== 'data' || S.ui.sync || S.ui.syncLoading) return;
+  S.ui.syncLoading = true;
+  const requestId = (S.ui.syncRequestId || 0) + 1;
+  S.ui.syncRequestId = requestId;
+  void workspace
+    .syncStatus()
+    .then(sync => {
+      if (S.ui.syncRequestId === requestId) S.ui.sync = sync;
+    })
+    .catch(error => {
+      if (S.ui.syncRequestId === requestId) {
+        S.ui.sync = {
+          state: 'error',
+          pending: 0,
+          configured: false,
+          lastError: error instanceof Error ? error.message : String(error),
+        };
+      }
+    })
+    .finally(() => {
+      S.ui.syncLoading = false;
+      if (S.ui.route === 'settings' && S.ui.params.sec === 'data') render();
+    });
 }
 /* Headline numbers count up once when a dashboard is entered. */
 export function countUp() {

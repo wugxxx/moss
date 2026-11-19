@@ -5,7 +5,10 @@ import { S } from '../src/core/store.js';
 import { fileInfo } from '../src/ui/helpers.js';
 import { kcard } from '../src/views/board.js';
 import { filesHtml } from '../src/views/files.js';
+import { tableHtml } from '../src/views/table.js';
 import { timelineHtml } from '../src/views/timeline.js';
+import { viewOf } from '../src/shell/view-engine.js';
+import { pageTasks } from '../src/pages/tasks.js';
 
 vi.mock('../src/shell/render.js', () => ({ fxc: () => '' }));
 
@@ -44,5 +47,20 @@ describe('render fallbacks for stale workspace references', () => {
 
     expect(() => timelineHtml(S.data.tasks, 'timeline-test', null)).not.toThrow();
     expect(filesHtml('project-1')).toContain('unknown.bin');
+  });
+
+  it('keeps saved views unchanged while rendering tables and the tasks page', () => {
+    S.data = snapshotFixture();
+    S.views = {};
+    S.ui.route = 'tasks';
+    S.ui.params = {};
+    const hidden = [...viewOf('purity').hidden];
+
+    tableHtml([], 'purity', { id: 'project-1' });
+    pageTasks();
+
+    expect(viewOf('purity').hidden).toEqual(hidden);
+    expect(viewOf('purity')).not.toHaveProperty('_projHidden');
+    expect(viewOf('tasks').mode).toBeUndefined();
   });
 });

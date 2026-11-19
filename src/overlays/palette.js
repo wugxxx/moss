@@ -1,5 +1,5 @@
 /* ---------------- COMMAND PALETTE ---------------- */
-import { MOD, clamp, esc } from '../core/utils.js';
+import { $, MOD, clamp, esc } from '../core/utils.js';
 import { LOGO } from '../core/brand.js';
 import { ic } from '../core/icons.js';
 import { projectStatusMeta } from '../core/constants.js';
@@ -157,14 +157,11 @@ export function paletteItems() {
 }
 export function paletteHtml() {
   const pl = S.ui.palette;
-  const groups = paletteItems();
-  const flat = groups.flatMap(g => g.items);
-  pl._flat = flat;
-  pl.hl = clamp(pl.hl, 0, Math.max(flat.length - 1, 0));
+  const { groups, flat, hl: active } = paletteEntries();
   let idx = 0;
   const ph = pl.mode === 'search' ? tr('palette.searchPlaceholder') : tr('palette.typeCommand');
   return `<div class="palette" role="dialog" aria-modal="true" aria-label="${tr('palette.commandMenu')}">
-    <div class="pal-in">${ic(pl.mode === 'search' ? 'search' : 'command', 17)}${pl.mode === 'search' ? `<span class="badge" style="flex-shrink:0">${tr('common.search')}</span>` : ''}<input id="pal-in" data-in="palQ" value="${esc(pl.q)}" placeholder="${ph}" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant="pi-${pl.hl}"><kbd>Esc</kbd></div>
+    <div class="pal-in">${ic(pl.mode === 'search' ? 'search' : 'command', 17)}${pl.mode === 'search' ? `<span class="badge" style="flex-shrink:0">${tr('common.search')}</span>` : ''}<input id="pal-in" data-in="palQ" value="${esc(pl.q)}" placeholder="${ph}" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant="pi-${active}"><kbd>Esc</kbd></div>
     ${
       pl.mode === 'search'
         ? `<div class="pal-scope" role="tablist">${[
@@ -185,7 +182,7 @@ export function paletteHtml() {
                 `<div class="pal-group">${g.name ? `<div class="pal-sec">${g.name}</div>` : ''}${g.items
                   .map(it => {
                     const i = idx++;
-                    return `<div class="pi ${i === pl.hl ? 'hl' : ''}" id="pi-${i}" role="option" aria-selected="${i === pl.hl}" data-a="palRun" data-i="${i}" data-hover-i="${i}">${it.html || ic(it.icon || 'circle', 15)}<span class="trunc">${hl(it.name, pl.q.trim())}</span>${it.sub ? `<span class="sub">${esc(it.sub)}</span>` : ''}<span class="r">${it.r ? `<span class="mono">${esc(it.r)}</span>` : ''}${
+                    return `<div class="pi ${i === active ? 'hl' : ''}" id="pi-${i}" role="option" aria-selected="${i === active}" data-a="palRun" data-i="${i}" data-hover-i="${i}">${it.html || ic(it.icon || 'circle', 15)}<span class="trunc">${hl(it.name, pl.q.trim())}</span>${it.sub ? `<span class="sub">${esc(it.sub)}</span>` : ''}<span class="r">${it.r ? `<span class="mono">${esc(it.r)}</span>` : ''}${
                       it.kbd
                         ? it.kbd
                             .split(' ')
@@ -201,4 +198,30 @@ export function paletteHtml() {
     }</div>
     <div class="pal-f"><span><kbd>↑</kbd><kbd>↓</kbd>${tr('palette.navigate')}</span><span><kbd>↵</kbd>${tr('palette.select')}</span>${pl.mode === 'cmd' ? `<span><kbd>Tab</kbd>${tr('palette.searchMode')}</span>` : `<span><kbd>⌫</kbd>${tr('palette.backToCommands')}</span>`}<span class="sp" style="flex:1"></span><span>${LOGO(12)}</span></div>
   </div>`;
+}
+
+function paletteEntries() {
+  const groups = paletteItems();
+  const flat = groups.flatMap(g => g.items);
+  return { groups, flat, hl: clamp(S.ui.palette.hl, 0, Math.max(flat.length - 1, 0)) };
+}
+
+export function paletteMove(delta) {
+  const pl = S.ui.palette;
+  if (!pl) return;
+  const { flat } = paletteEntries();
+  const n = flat.length;
+  if (!n) return;
+  pl.hl = (clamp(pl.hl, 0, n - 1) + delta + n) % n;
+  render();
+  $('.pi.hl')?.scrollIntoView({ block: 'nearest' });
+}
+
+export function paletteRunAt(index) {
+  if (!S.ui.palette) return;
+  const item = paletteEntries().flat[index];
+  if (!item) return;
+  S.ui.palette = null;
+  render();
+  item.run();
 }
