@@ -35,11 +35,28 @@ export interface WorkspaceClient {
   replaceSnapshot(snapshot: WorkspaceSnapshot): Promise<void>;
 }
 
-export function commandContext(workspaceId = 'local', actorId = 'm1'): CommandContext {
+const DEVICE_ID_KEY = 'moss.deviceId';
+const fallbackDeviceId = globalThis.crypto?.randomUUID?.() ?? `device-${Date.now().toString(36)}`;
+
+function resolveDeviceId(): string {
+  try {
+    const storage = globalThis.localStorage;
+    const stored = storage?.getItem(DEVICE_ID_KEY);
+    if (stored) return stored;
+    storage?.setItem(DEVICE_ID_KEY, fallbackDeviceId);
+  } catch {
+    /* storage may be unavailable in the main process or private browsing */
+  }
+  return fallbackDeviceId;
+}
+
+const deviceId = resolveDeviceId();
+
+export function commandContext(workspaceId = 'local', actorId = 'm1', deviceIdOverride?: string): CommandContext {
   return {
     workspaceId,
     actorId,
-    deviceId: 'local-device',
+    deviceId: deviceIdOverride ?? deviceId,
     clientCommandId: crypto.randomUUID(),
     createdAt: new Date().toISOString() as IsoTimestamp,
   };

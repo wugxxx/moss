@@ -13,6 +13,7 @@ import { traySummary } from './tray-summary.js';
 import { readWindowState, resolveWindowState, writeWindowState } from './window-state.js';
 
 let workspace: SqliteWorkspace | undefined;
+let startupDatabase: ReturnType<typeof openDatabase> | undefined;
 let attachmentStore: AttachmentStore | undefined;
 let flushWindowState: (() => void) | undefined;
 let mainWindow: BrowserWindow | undefined;
@@ -56,6 +57,66 @@ function broadcastChange(): void {
 
 function validateSender(event: Electron.IpcMainInvokeEvent): void {
   if (!event.senderFrame || !isTrustedRenderer(event.senderFrame.url)) throw new Error('Untrusted IPC sender');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function assertString(value: unknown, field: string): asserts value is string {
+  if (typeof value !== 'string' || !value) throw new Error(`${field} must be a non-empty string`);
+}
+
+function assertOptionalString(value: unknown, field: string): asserts value is string | undefined {
+  if (value !== undefined && typeof value !== 'string') throw new Error(`${field} must be a string`);
+}
+
+function assertWorkspaceCommand(value: unknown): asserts value is WorkspaceCommand {
+  if (!isRecord(value)) throw new Error('IPC command must be an object');
+  for (const field of ['workspaceId', 'deviceId', 'actorId', 'clientCommandId', 'createdAt', 'type']) {
+    assertString(value[field], `command.${field}`);
+  }
+  if (!isRecord(value.payload)) throw new Error('command.payload must be an object');
+  assertOptionalString(value.entityId, 'command.entityId');
+  if (value.baseRevision !== undefined && value.baseRevision !== null && (typeof value.baseRevision !== 'number' || !Number.isFinite(value.baseRevision))) {
+    throw new Error('command.baseRevision must be a finite number');
+  }
+}
+
+function assertWorkspaceQuery(value: unknown): asserts value is WorkspaceQuery {
+  if (!isRecord(value)) throw new Error('IPC query must be an object');
+  const allowed = new Set(['bootstrap', 'tasks.list', 'task.detail', 'projects.list', 'workspace.snapshot']);
+  if (typeof value.type !== 'string' || !allowed.has(value.type)) throw new Error('Unknown workspace query');
+  if (value.type === 'task.detail') assertString(value.taskId, 'query.taskId');
+  if (value.type === 'tasks.list' && value.options !== undefined) {
+    if (!isRecord(value.options)) throw new Error('query.options must be an object');
+    assertOptionalString(value.options.projectId, 'query.options.projectId');
+    if (value.options.includeArchived !== undefined && typeof value.options.includeArchived !== 'boolean') {
+      throw new Error('query.options.includeArchived must be a boolean');
+    }
+  }
+  if (value.type === 'projects.list' && value.includeArchived !== undefined && typeof value.includeArchived !== 'boolean') {
+    throw new Error('query.includeArchived must be a boolean');
+  }
+}
+
+function assertWorkspaceSnapshot(value: unknown): asserts value is WorkspaceSnapshot {
+  if (!isRecord(value) || !isRecord(value.ws) || typeof value.ws.name !== 'string') throw new Error('Invalid workspace snapshot');
+  assertString(value.me, 'snapshot.me');
+  for (const field of ['members', 'projects', 'tasks', 'comments', 'activity', 'notifs', 'files', 'events', 'projOrder', 'savedViews']) {
+    if (!Array.isArray(value[field])) throw new Error(`snapshot.${field} must be an array`);
+  }
+}
+
+function assertSaveAttachmentInput(value: unknown): asserts value is SaveAttachmentInput {
+  if (!isRecord(value)) throw new Error('Attachment input must be an object');
+  assertString(value.name, 'attachment.name');
+  if (value.contentType !== undefined && typeof value.contentType !== 'string') throw new Error('attachment.contentType must be a string');
+  if (!(value.bytes instanceof Uint8Array)) throw new Error('attachment.bytes must be a Uint8Array');
+}
+
+function assertStringArray(value: unknown, field: string): asserts value is string[] {
+  if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) throw new Error(`${field} must be a string array`);
 }
 
 function localDayKey(date = new Date()): string {
@@ -274,18 +335,21 @@ function registerWorkspaceIpc(activeWorkspace: SqliteWorkspace): void {
     validateSender(event);
     return activeWorkspace.client.snapshot();
   });
-  ipcMain.handle(IPC_CHANNELS.replaceSnapshot, async (event, snapshot: WorkspaceSnapshot) => {
+  ipcMain.handle(IPC_CHANNELS.replaceSnapshot, async (event, snapshot: unknown) => {
     validateSender(event);
+    assertWorkspaceSnapshot(snapshot);
     activeWorkspace.repository.replaceSnapshot(snapshot);
     notifyTrayPopover();
     return activeWorkspace.client.snapshot();
   });
-  ipcMain.handle(IPC_CHANNELS.query, async (event, query: WorkspaceQuery) => {
+  ipcMain.handle(IPC_CHANNELS.query, async (event, query: unknown) => {
     validateSender(event);
+    assertWorkspaceQuery(query);
     return activeWorkspace.client.query(query);
   });
-  ipcMain.handle(IPC_CHANNELS.execute, async (event, command: WorkspaceCommand): Promise<CommandResult> => {
+  ipcMain.handle(IPC_CHANNELS.execute, async (event, command: unknown): Promise<CommandResult> => {
     validateSender(event);
+    assertWorkspaceCommand(command);
     const result = await activeWorkspace.client.execute(command);
     if (result.ok) {
       activeWorkspace.syncRunner.schedule(250);
@@ -293,8 +357,10 @@ function registerWorkspaceIpc(activeWorkspace: SqliteWorkspace): void {
     }
     return result;
   });
-  ipcMain.handle(IPC_CHANNELS.executeBatch, async (event, commands: WorkspaceCommand[]) => {
+  ipcMain.handle(IPC_CHANNELS.executeBatch, async (event, commands: unknown) => {
     validateSender(event);
+    if (!Array.isArray(commands)) throw new Error('IPC commands must be an array');
+    for (const command of commands) assertWorkspaceCommand(command);
     const results = await activeWorkspace.client.executeBatch(commands);
     if (results.some(result => result.ok)) {
       activeWorkspace.syncRunner.schedule(250);
@@ -338,7 +404,7 @@ function registerTrayIpc(activeWorkspace: SqliteWorkspace): void {
     const task = snapshot.tasks.find(item => item.id === taskId);
     if (!task || task.status === 'done') return false;
     const result = await activeWorkspace.client.execute({
-      ...commandContext('local', snapshot.me),
+      ...commandContext('local', snapshot.me, activeWorkspace.deviceId),
       type: 'task.patch',
       entityId: taskId,
       payload: { patch: { status: 'done' } },
@@ -357,7 +423,7 @@ function registerTrayIpc(activeWorkspace: SqliteWorkspace): void {
     if (!task || task.status !== 'done') return false;
     const status = task.prevStatus && task.prevStatus !== 'done' ? task.prevStatus : 'todo';
     const result = await activeWorkspace.client.execute({
-      ...commandContext('local', snapshot.me),
+      ...commandContext('local', snapshot.me, activeWorkspace.deviceId),
       type: 'task.patch',
       entityId: taskId,
       payload: { patch: { status } },
@@ -381,37 +447,45 @@ function registerTrayIpc(activeWorkspace: SqliteWorkspace): void {
 }
 
 function registerAttachmentIpc(store: AttachmentStore): void {
-  ipcMain.handle(IPC_CHANNELS.attachmentSave, async (event, input: SaveAttachmentInput) => {
+  ipcMain.handle(IPC_CHANNELS.attachmentSave, async (event, input: unknown) => {
     validateSender(event);
+    assertSaveAttachmentInput(input);
     return store.save(input);
   });
-  ipcMain.handle(IPC_CHANNELS.attachmentCopy, async (event, storageKey: string, contentType?: string) => {
+  ipcMain.handle(IPC_CHANNELS.attachmentCopy, async (event, storageKey: unknown, contentType?: unknown) => {
     validateSender(event);
+    assertString(storageKey, 'attachment.storageKey');
+    assertOptionalString(contentType, 'attachment.contentType');
     return store.copy(storageKey, contentType);
   });
-  ipcMain.handle(IPC_CHANNELS.attachmentRead, async (event, storageKey: string) => {
+  ipcMain.handle(IPC_CHANNELS.attachmentRead, async (event, storageKey: unknown) => {
     validateSender(event);
+    assertString(storageKey, 'attachment.storageKey');
     return store.read(storageKey);
   });
-  ipcMain.handle(IPC_CHANNELS.attachmentOpen, async (event, storageKey: string) => {
+  ipcMain.handle(IPC_CHANNELS.attachmentOpen, async (event, storageKey: unknown) => {
     validateSender(event);
+    assertString(storageKey, 'attachment.storageKey');
     const path = store.resolveStorageKey(storageKey);
     await stat(path);
     const error = await shell.openPath(path);
     if (error) throw new Error(error);
   });
-  ipcMain.handle(IPC_CHANNELS.attachmentReveal, async (event, storageKey: string) => {
+  ipcMain.handle(IPC_CHANNELS.attachmentReveal, async (event, storageKey: unknown) => {
     validateSender(event);
+    assertString(storageKey, 'attachment.storageKey');
     const path = store.resolveStorageKey(storageKey);
     await stat(path);
     shell.showItemInFolder(path);
   });
-  ipcMain.handle(IPC_CHANNELS.attachmentRemove, async (event, storageKey: string) => {
+  ipcMain.handle(IPC_CHANNELS.attachmentRemove, async (event, storageKey: unknown) => {
     validateSender(event);
+    assertString(storageKey, 'attachment.storageKey');
     await store.remove(storageKey);
   });
-  ipcMain.handle(IPC_CHANNELS.attachmentCleanup, async (event, storageKeys: string[]) => {
+  ipcMain.handle(IPC_CHANNELS.attachmentCleanup, async (event, storageKeys: unknown) => {
     validateSender(event);
+    assertStringArray(storageKeys, 'attachment.storageKeys');
     return store.cleanup(storageKeys);
   });
 }
@@ -529,6 +603,7 @@ if (!app.requestSingleInstanceLock()) {
       session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
 
       const database = openDatabase({ path: join(app.getPath('userData'), 'workspace.sqlite3') });
+      startupDatabase = database;
       const syncBaseUrl = process.env.MOSS_SYNC_URL?.trim();
       let syncTransport: { connect: () => Promise<HttpSyncTransport> } | undefined;
       if (syncBaseUrl) {
@@ -572,6 +647,7 @@ if (!app.requestSingleInstanceLock()) {
     })
     .catch(error => {
       console.error('Failed to start Moss', error);
+      if (!workspace) startupDatabase?.close();
       app.quit();
     });
 }

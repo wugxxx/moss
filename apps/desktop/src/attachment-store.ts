@@ -39,6 +39,7 @@ function sha256(bytes: Uint8Array): string {
 export class AttachmentStore {
   readonly rootDirectory: string;
   private readonly maxBytes: number;
+  private writeQueue: Promise<void> = Promise.resolve();
 
   constructor({ rootDirectory, maxBytes = MAX_ATTACHMENT_BYTES }: AttachmentStoreOptions) {
     if (!isAbsolute(rootDirectory)) throw new Error('Attachment root must be an absolute path');
@@ -47,7 +48,20 @@ export class AttachmentStore {
     this.maxBytes = maxBytes;
   }
 
+  private exclusive<T>(run: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(run, run);
+    this.writeQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
   async save(input: SaveAttachmentInput): Promise<StoredAttachment> {
+    return this.exclusive(() => this.saveUnlocked(input));
+  }
+
+  private async saveUnlocked(input: SaveAttachmentInput): Promise<StoredAttachment> {
     const name = normalizedName(input.name);
     const contentType = safeContentType(input.contentType);
     const bytes = input.bytes;
@@ -88,6 +102,10 @@ export class AttachmentStore {
   }
 
   async copy(storageKey: string, contentType = 'application/octet-stream'): Promise<StoredAttachment> {
+    return this.exclusive(() => this.copyUnlocked(storageKey, contentType));
+  }
+
+  private async copyUnlocked(storageKey: string, contentType: string): Promise<StoredAttachment> {
     const source = this.resolveStorageKey(storageKey);
     const sourceStats = await stat(source);
     if (!sourceStats.isFile()) throw new Error('Stored attachment was not found');
@@ -144,6 +162,10 @@ export class AttachmentStore {
   }
 
   async remove(storageKey: string): Promise<void> {
+    return this.exclusive(() => this.removeUnlocked(storageKey));
+  }
+
+  private async removeUnlocked(storageKey: string): Promise<void> {
     const path = this.resolveStorageKey(storageKey);
     const directory = resolve(path, '..');
     const pathFromRoot = relative(this.rootDirectory, directory);
@@ -155,6 +177,10 @@ export class AttachmentStore {
   }
 
   async cleanup(activeStorageKeys: Iterable<string>): Promise<number> {
+    return this.exclusive(() => this.cleanupUnlocked(activeStorageKeys));
+  }
+
+  private async cleanupUnlocked(activeStorageKeys: Iterable<string>): Promise<number> {
     const activeDirectories = new Set<string>();
     for (const storageKey of activeStorageKeys) {
       if (!STORAGE_KEY_PATTERN.test(storageKey)) continue;

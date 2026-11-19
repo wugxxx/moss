@@ -93,4 +93,19 @@ describe('AttachmentStore', () => {
     expect(await store.read(active.storageKey)).toEqual(new TextEncoder().encode('keep'));
     await expect(store.read(orphan.storageKey)).rejects.toThrow();
   });
+
+  it('serializes cleanup behind pending writes', async () => {
+    const store = createStore();
+    const saves = Array.from({ length: 6 }, (_, index) =>
+      store.save({
+        name: `queued-${index}.txt`,
+        contentType: 'text/plain',
+        bytes: new TextEncoder().encode(`queued-${index}`),
+      }),
+    );
+    const cleanup = store.cleanup([]);
+    const saved = await Promise.all(saves);
+
+    expect(await cleanup).toBe(saved.length);
+  });
 });

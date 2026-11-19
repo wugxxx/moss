@@ -5,6 +5,24 @@ import { WorkspaceApplication, type WorkspaceCommitContext, type WorkspaceReposi
 import { projectFixture, snapshotFixture, taskFixture } from '@moss/test-fixtures';
 
 describe('MemoryWorkspaceClient', () => {
+  it('uses a stable device id instead of a shared placeholder', () => {
+    const first = commandContext('workspace-1');
+    const second = commandContext('workspace-1');
+
+    expect(first.deviceId).toBe(second.deviceId);
+    expect(first.deviceId).not.toBe('local-device');
+  });
+
+  it('accepts an explicit device id', () => {
+    expect(commandContext('workspace-1', 'm1', 'desktop-device').deviceId).toBe('desktop-device');
+  });
+
+  it('rejects task detail queries for missing tasks', async () => {
+    const client = new MemoryWorkspaceClient(snapshotFixture());
+
+    await expect(client.query({ type: 'task.detail', taskId: 'missing' })).rejects.toThrow('Task missing was not found');
+  });
+
   it('creates, patches, archives, and deletes a task through commands', async () => {
     const client = new MemoryWorkspaceClient(snapshotFixture());
 
