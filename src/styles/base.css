@@ -66,9 +66,6 @@ textarea,
 .skip:focus {
   top: calc(8px + env(safe-area-inset-top, 0px));
 }
-:focus {
-  outline: none;
-}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

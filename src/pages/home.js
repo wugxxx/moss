@@ -90,7 +90,7 @@ export function pageHome() {
       ${stats
         .map(s => {
           const act = s.f ? `data-a="goTasks" data-f="${s.f}"` : `data-a="go" data-r="${s.r}"`;
-          return `<div class="home-stat link" ${act} ${s.tip ? `data-tip="${esc(s.tip)}"` : ''}><b class="num ${s.cls || ''}">${s.v}</b><span>${s.label}</span></div>`;
+          return `<button type="button" class="home-stat link" ${act} aria-label="${esc(s.label)}: ${s.v}" ${s.tip ? `data-tip="${esc(s.tip)}"` : ''}><b class="num ${s.cls || ''}">${s.v}</b><span>${s.label}</span></button>`;
         })
         .join('')}
     </div>

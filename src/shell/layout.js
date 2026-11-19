@@ -58,7 +58,7 @@ export function renderPage() {
 
 export function sItem(route, label, icon, opt = {}) {
   const on = S.ui.route === route && (!opt.id || S.ui.params.id === opt.id);
-  return `<button class="sitem ${on ? 'on' : ''}" data-a="${opt.act || 'go'}" data-r="${route}" ${opt.id ? `data-id="${opt.id}"` : ''} ${S.ui.collapsed ? `data-tip="${esc(label)}" data-tip-pos="right"` : ''} ${on ? 'aria-current="page"' : ''}>${ic(icon, 16)}<span class="trunc">${esc(label)}</span>${opt.ct ? `<span class="ct ${opt.dot ? 'dotc' : ''}">${opt.ct}</span>` : ''}${opt.kbd ? `<span class="ct hide-m"><kbd>${opt.kbd}</kbd></span>` : ''}</button>`;
+  return `<button class="sitem ${on ? 'on' : ''}" data-a="${opt.act || 'go'}" data-r="${route}" aria-label="${esc(label)}" ${opt.id ? `data-id="${opt.id}"` : ''} ${S.ui.collapsed ? `data-tip="${esc(label)}" data-tip-pos="right"` : ''} ${on ? 'aria-current="page"' : ''}>${ic(icon, 16)}<span class="trunc">${esc(label)}</span>${opt.ct ? `<span class="ct ${opt.dot ? 'dotc' : ''}">${opt.ct}</span>` : ''}${opt.kbd ? `<span class="ct hide-m"><kbd>${opt.kbd}</kbd></span>` : ''}</button>`;
 }
 export function renderSidebar() {
   const u = S.ui,
@@ -100,12 +100,12 @@ export function renderSidebar() {
             const on = inProj === p.id;
             const parentOn = on && (u.collapsed || !open || !['board', 'list', 'timeline', 'files'].includes(u.params.tab));
             return `<div class="sproj" data-proj-drop="${p.id}">
-            <div class="sitem ${parentOn ? 'on' : ''}" draggable="true" data-drag-proj="${p.id}" data-a="go" data-r="project" data-id="${p.id}" data-ctx="project" role="link" tabindex="0" ${u.collapsed ? `data-tip="${esc(p.name)}" data-tip-pos="right"` : ''}>
-              <span class="pico" style="--c:${pColor(p)}" ${u.collapsed ? '' : `data-a="toggleExpand" data-id="${p.id}" aria-label="${t('nav.toggleSubPages')}"`}>${ic(p.icon, 12)}</span>
+            <div class="sitem ${parentOn ? 'on' : ''}" draggable="true" data-drag-proj="${p.id}" data-a="go" data-r="project" data-id="${p.id}" data-ctx="project" role="link" tabindex="0" aria-label="${esc(p.name)}" ${u.collapsed ? `data-tip="${esc(p.name)}" data-tip-pos="right"` : ''}>
+              <button type="button" class="pico" style="--c:${pColor(p)}" ${u.collapsed ? 'tabindex="-1"' : `data-a="toggleExpand" data-id="${p.id}" aria-label="${t('nav.toggleSubPages')}"`}>${ic(p.icon, 12)}</button>
               <span class="trunc">${esc(p.name)}</span>
               ${p.fav ? `<span class="fav">${ic('star', 11)}</span>` : ''}
               <span class="sdot" style="background:${projectStatusMeta(p.status).c}" title="${projectStatusMeta(p.status).name}"></span>
-              <span class="hov"><span class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="project" data-id="${p.id}" aria-label="${t('nav.projectOptions')}">${ic('ellipsis', 14)}</span><span class="ibtn ibtn-xs" data-a="toggleExpand" data-id="${p.id}" aria-label="${t('nav.expand')}">${ic('chevron-right', 13, 'chev ' + (open ? 'open' : ''))}</span></span>
+              <span class="hov"><button type="button" class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="project" data-id="${p.id}" aria-label="${t('nav.projectOptions')}">${ic('ellipsis', 14)}</button><button type="button" class="ibtn ibtn-xs" data-a="toggleExpand" data-id="${p.id}" aria-label="${t('nav.expand')}">${ic('chevron-right', 13, 'chev ' + (open ? 'open' : ''))}</button></span>
             </div>
             <div class="sub ${open && !u.collapsed ? 'open' : ''}">
               ${[
