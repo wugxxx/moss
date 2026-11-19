@@ -4,6 +4,8 @@ import type { OutboxItem, SyncTransition } from '@moss/sync-core';
 
 export type OutboxState = 'pending' | 'synced' | 'conflict' | 'failed';
 
+export const CORRUPT_OUTBOX_ERROR = 'Stored command payload is corrupted';
+
 export interface OutboxEntry extends OutboxItem {
   createdAt: string;
 }
@@ -28,7 +30,20 @@ interface OutboxRow {
   updated_at: string;
 }
 
-function toCommand(row: OutboxRow): WorkspaceCommand {
+interface ParsedPayload {
+  ok: boolean;
+  value?: unknown;
+}
+
+function parsePayload(payload: string): ParsedPayload {
+  try {
+    return { ok: true, value: JSON.parse(payload) as unknown };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function toCommand(row: OutboxRow, payload: unknown): WorkspaceCommand {
   return {
     workspaceId: row.workspace_id,
     deviceId: row.device_id,
@@ -38,7 +53,7 @@ function toCommand(row: OutboxRow): WorkspaceCommand {
     baseRevision: row.base_revision,
     type: row.command_type,
     ...(row.entity_id ? { entityId: row.entity_id } : {}),
-    payload: JSON.parse(row.payload),
+    payload,
   } as WorkspaceCommand;
 }
 
@@ -48,19 +63,38 @@ export function listOutbox(db: DatabaseSync, workspaceId: string, state: OutboxS
       ? db.prepare('SELECT * FROM sync_outbox WHERE workspace_id = ? ORDER BY local_sequence LIMIT ?').all(workspaceId, limit)
       : db.prepare('SELECT * FROM sync_outbox WHERE workspace_id = ? AND state = ? ORDER BY local_sequence LIMIT ?').all(workspaceId, state, limit);
 
-  return (rows as unknown as OutboxRow[]).map(row => ({
-    localSequence: Number(row.local_sequence),
-    workspaceId: row.workspace_id,
-    command: toCommand(row),
-    revision: Number(row.revision),
-    state: row.state,
-    attempts: Number(row.attempts),
-    lastError: row.last_error,
-    retryAt: row.retry_at,
-    serverSequence: row.server_sequence === null ? null : Number(row.server_sequence),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }));
+  const markCorrupted = db.prepare(
+    `UPDATE sync_outbox
+        SET state = 'failed',
+            attempts = attempts + CASE WHEN state = 'failed' THEN 0 ELSE 1 END,
+            last_error = ?,
+            retry_at = NULL,
+            updated_at = ?
+      WHERE workspace_id = ? AND client_command_id = ?`,
+  );
+  const at = new Date().toISOString();
+  const entries: OutboxEntry[] = [];
+  for (const row of rows as unknown as OutboxRow[]) {
+    const payload = parsePayload(row.payload);
+    if (!payload.ok) {
+      if (row.state !== 'failed' || row.last_error !== CORRUPT_OUTBOX_ERROR) markCorrupted.run(CORRUPT_OUTBOX_ERROR, at, workspaceId, row.client_command_id);
+      continue;
+    }
+    entries.push({
+      localSequence: Number(row.local_sequence),
+      workspaceId: row.workspace_id,
+      command: toCommand(row, payload.value),
+      revision: Number(row.revision),
+      state: row.state,
+      attempts: Number(row.attempts),
+      lastError: row.last_error,
+      retryAt: row.retry_at,
+      serverSequence: row.server_sequence === null ? null : Number(row.server_sequence),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    });
+  }
+  return entries;
 }
 
 export function applySyncTransitions(
@@ -102,9 +136,9 @@ export function retryFailedOutbox(db: DatabaseSync, workspaceId: string, at = ne
     .prepare(
       `UPDATE sync_outbox
           SET state = 'pending', retry_at = NULL, last_error = NULL, updated_at = ?
-        WHERE workspace_id = ? AND state = 'failed'`,
+        WHERE workspace_id = ? AND state = 'failed' AND (last_error IS NULL OR last_error != ?)`,
     )
-    .run(at, workspaceId);
+    .run(at, workspaceId, CORRUPT_OUTBOX_ERROR);
   return Number(result.changes);
 }
 

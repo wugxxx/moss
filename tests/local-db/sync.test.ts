@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commandContext } from '@moss/client';
-import { createSqliteWorkspace, listOutbox, openDatabase, syncState } from '@moss/local-db';
+import { CORRUPT_OUTBOX_ERROR, createSqliteWorkspace, listOutbox, openDatabase, syncState } from '@moss/local-db';
 import { MemorySyncTransport, SyncTransportError } from '@moss/sync-core';
 import { snapshotFixture } from '@moss/test-fixtures';
 
@@ -325,6 +325,103 @@ describe('SQLite sync runner', () => {
     expect(await workspace.client.sync()).toMatchObject({ state: 'error' });
     expect(syncState(db, workspace.repository.workspaceId).serverCursor).toBe(0);
     expect(workspace.client.snapshot().tasks[0]?.title).toBe('Test task');
+    db.close();
+  });
+
+  it('rejects a pull that skips a change sequence', async () => {
+    const db = openDatabase({ path: databasePath() });
+    const transport = new MemorySyncTransport({
+      onPull: () => ({
+        protocolVersion: 1,
+        cursor: 3,
+        hasMore: false,
+        changes: [
+          {
+            sequence: 1,
+            entity: 'task',
+            id: 'task-1',
+            type: 'upsert',
+            revision: 2,
+            value: { ...snapshotFixture().tasks[0], title: 'Remote title', revision: 2 },
+          },
+          {
+            sequence: 3,
+            entity: 'workspace',
+            id: 'local',
+            type: 'upsert',
+            revision: 1,
+            value: { name: 'Remote workspace' },
+          },
+        ],
+      }),
+    });
+    const workspace = createSqliteWorkspace(db, { initialSnapshot: snapshotFixture(), syncRunner: { transport } });
+
+    expect(await workspace.client.sync()).toMatchObject({ state: 'error', lastError: 'Sync change sequence 2 is missing' });
+    expect(syncState(db, workspace.repository.workspaceId).serverCursor).toBe(0);
+    expect(workspace.client.snapshot().tasks[0]?.title).toBe('Test task');
+    expect(workspace.client.snapshot().ws.name).toBe('Test workspace');
+    db.close();
+  });
+
+  it('allows a pull gap covered by an accepted local command', async () => {
+    const db = openDatabase({ path: databasePath() });
+    const transport = new MemorySyncTransport({
+      onPull: () => ({
+        protocolVersion: 1,
+        cursor: 2,
+        hasMore: false,
+        changes: [
+          {
+            sequence: 2,
+            entity: 'task',
+            id: 'task-1',
+            type: 'upsert',
+            revision: 2,
+            value: { ...snapshotFixture().tasks[0], title: 'Remote title', revision: 2 },
+          },
+        ],
+      }),
+    });
+    const workspace = createSqliteWorkspace(db, { initialSnapshot: snapshotFixture(), syncRunner: { transport } });
+    await workspace.client.execute({
+      ...commandContext(workspace.repository.workspaceId),
+      type: 'task.patch',
+      entityId: 'task-1',
+      payload: { patch: { title: 'Local title' } },
+    });
+
+    expect(await workspace.client.sync()).toMatchObject({ state: 'synced', pending: 0 });
+    expect(syncState(db, workspace.repository.workspaceId).serverCursor).toBe(2);
+    expect(workspace.client.snapshot().tasks[0]?.title).toBe('Remote title');
+    db.close();
+  });
+
+  it('fails a corrupted outbox payload once and keeps it out of retries', async () => {
+    const db = openDatabase({ path: databasePath() });
+    const transport = new MemorySyncTransport();
+    const workspace = createSqliteWorkspace(db, { initialSnapshot: snapshotFixture(), syncRunner: { transport } });
+    await workspace.client.execute({
+      ...commandContext(workspace.repository.workspaceId),
+      type: 'task.patch',
+      entityId: 'task-1',
+      payload: { patch: { title: 'Corrupted later' } },
+    });
+    db.prepare("UPDATE sync_outbox SET payload = '{broken' WHERE workspace_id = ?").run(workspace.repository.workspaceId);
+
+    expect(await workspace.client.sync()).toMatchObject({ state: 'error', pending: 0, failedCount: 1 });
+    expect(transport.pushCalls).toHaveLength(0);
+    const corrupted = () =>
+      db.prepare('SELECT state, attempts, last_error FROM sync_outbox WHERE workspace_id = ?').get(workspace.repository.workspaceId) as unknown as {
+        state: string;
+        attempts: number;
+        last_error: string | null;
+      };
+    expect(corrupted()).toMatchObject({ state: 'failed', attempts: 1, last_error: CORRUPT_OUTBOX_ERROR });
+
+    expect(await workspace.syncRunner.retryFailed()).toMatchObject({ state: 'error', pending: 0, failedCount: 1 });
+    expect(transport.pushCalls).toHaveLength(0);
+    expect(corrupted()).toMatchObject({ state: 'failed', attempts: 1, last_error: CORRUPT_OUTBOX_ERROR });
     db.close();
   });
 });

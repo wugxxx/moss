@@ -120,13 +120,16 @@ export class SqliteSyncRunner {
     transaction(db, () => {
       if (result.pullCompleted) {
         const repository = new SqliteWorkspaceRepository(db, { workspaceId });
-        repository.applySyncChanges(result.changes, result.cursor);
+        const appliedSequences = result.transitions
+          .filter(transition => transition.state === 'synced' && transition.serverSequence !== null)
+          .map(transition => transition.serverSequence as number);
+        repository.applySyncChanges(result.changes, result.cursor, appliedSequences);
       }
       applySyncTransitions(db, workspaceId, result.transitions, result.cursor);
       if (result.pullCompleted) markSyncSucceeded(db, workspaceId);
       const remaining = pendingCount(db, workspaceId);
-      const hasConflict = listOutbox(db, workspaceId, 'conflict', 1).length > 0;
-      const hasFailure = listOutbox(db, workspaceId, 'failed', 1).length > 0;
+      const hasConflict = outboxCount(db, workspaceId, 'conflict') > 0;
+      const hasFailure = outboxCount(db, workspaceId, 'failed') > 0;
       const next = result.error ? (isOfflineMessage(result.error) ? 'offline' : 'error') : hasConflict || hasFailure ? 'error' : remaining ? 'local' : 'synced';
       setSyncState(db, workspaceId, next, result.error);
     });
