@@ -81,12 +81,23 @@ export const dOff = n => iso(addD(TODAY, n));
 export const diffD = (a, b) => Math.round((sod(a) - sod(b)) / DAY);
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1));
-export const monthShort = i => new Intl.DateTimeFormat(getIntlLocale(), { month: 'short' }).format(MONTHS[i]);
-export const monthLong = i => new Intl.DateTimeFormat(getIntlLocale(), { month: 'long' }).format(MONTHS[i]);
+const dateFormatters = new Map();
+export function dateFormatter(options) {
+  const locale = getIntlLocale();
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = dateFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    dateFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+export const monthShort = i => dateFormatter({ month: 'short' }).format(MONTHS[i]);
+export const monthLong = i => dateFormatter({ month: 'long' }).format(MONTHS[i]);
 export const weekdayShort = i => t(`weekday.${WEEKDAY_KEYS[i]}`);
 export const weekdayLong = i =>
   t(`weekday.${{ sun: 'sunday', mon: 'monday', tue: 'tuesday', wed: 'wednesday', thu: 'thursday', fri: 'friday', sat: 'saturday' }[WEEKDAY_KEYS[i]]}`);
-export const fmtWeekdayDate = d => new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'long', month: 'long', day: 'numeric' }).format(d);
+export const fmtWeekdayDate = d => dateFormatter({ weekday: 'long', month: 'long', day: 'numeric' }).format(d);
 /* Set from preferences on every render (core/theme.js), so utils never depends on the store. */
 export let dateFormat = 'MMM d';
 export function setDateFormat(f) {
@@ -99,7 +110,7 @@ export function fmtDate(s, long) {
   if (fmt === 'd/M') return `${d.getDate()}/${d.getMonth() + 1}${long ? '/' + d.getFullYear() : ''}`;
   if (fmt === 'M/d') return `${d.getMonth() + 1}/${d.getDate()}${long ? '/' + d.getFullYear() : ''}`;
   if (fmt === 'yyyy-MM-dd') return iso(d);
-  return new Intl.DateTimeFormat(getIntlLocale(), {
+  return dateFormatter({
     month: 'short',
     day: 'numeric',
     ...(long || d.getFullYear() !== TODAY.getFullYear() ? { year: 'numeric' } : {}),
@@ -117,11 +128,11 @@ export function relDate(s) {
 export function fmtDateTime(value, timeFormat = '12') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return `${date.toLocaleDateString(getIntlLocale(), { month: 'short', day: 'numeric', year: 'numeric' })}, ${date.toLocaleTimeString(getIntlLocale(), {
+  return `${dateFormatter({ month: 'short', day: 'numeric', year: 'numeric' }).format(date)}, ${dateFormatter({
     hour: 'numeric',
     minute: '2-digit',
     hour12: timeFormat !== '24',
-  })}`;
+  }).format(date)}`;
 }
 export function ago(ts) {
   let value = ts;

@@ -20,7 +20,7 @@ function doneRow(task) {
 export function pageCompleted() {
   const done = allTasks()
     .filter(item => item.status === 'done')
-    .sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
+    .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
   return `<div class="page home-cmd">
     <div class="ph home-ph"><div><p class="home-greet">${t('completed.lead')}</p></div></div>
     <section class="home-col done">

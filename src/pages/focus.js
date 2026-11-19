@@ -1,5 +1,5 @@
 /* ---------- FOCUS (今日) — 上下流式漏斗布局 ---------- */
-import { TODAY, diffD, esc, parse, weekdayLong } from '../core/utils.js';
+import { TODAY, dateFormatter, diffD, esc, parse, weekdayLong } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { S, allTasks, commentsOf, pColor, proj } from '../core/store.js';
 import { focusCounts } from '../core/focus-stats.js';
@@ -7,7 +7,7 @@ import { sortTasks } from '../shell/view-engine.js';
 import { fxc } from '../shell/render.js';
 import { taskCard } from '../components/task-list.js';
 import { prIcon } from '../ui/helpers.js';
-import { getIntlLocale, t } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 
 const OVERDUE_LIMIT = 3;
 const FOCUS_RING_RADIUS = 14;
@@ -15,7 +15,7 @@ const FOCUS_RING_CIRCUMFERENCE = Math.round(2 * Math.PI * FOCUS_RING_RADIUS);
 
 function dueLabel(task) {
   if (!task.due) return '';
-  return new Intl.DateTimeFormat(getIntlLocale(), { month: 'long', day: 'numeric' }).format(parse(task.due));
+  return dateFormatter({ month: 'long', day: 'numeric' }).format(parse(task.due));
 }
 
 /* Compact overdue card: 行1 元信息 · 行2 标题(可换行) · 行3+ 子任务/评论 */
@@ -58,7 +58,7 @@ export function pageFocus() {
   const done = counts.done;
   const rate = total ? Math.round((done / total) * 100) : 0;
   const offset = +(FOCUS_RING_CIRCUMFERENCE * (1 - rate / 100)).toFixed(1);
-  const dateLine = `${new Intl.DateTimeFormat(getIntlLocale(), { month: 'long', day: 'numeric' }).format(TODAY)} · ${weekdayLong(TODAY.getDay())}`;
+  const dateLine = `${dateFormatter({ month: 'long', day: 'numeric' }).format(TODAY)} · ${weekdayLong(TODAY.getDay())}`;
 
   const expanded = !!S.ui.focusOverdueOpen;
   const overdueVisible = expanded ? overdue : overdue.slice(0, OVERDUE_LIMIT);

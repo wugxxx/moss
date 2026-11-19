@@ -13,8 +13,12 @@ function projectLastAt(p) {
 
 export function projectCard(p) {
   const ts = tasksOf(p.id);
-  const pr = progressOf(p.id);
-  const open = ts.filter(item => item.status !== 'done').length;
+  let done = 0;
+  for (const item of ts) {
+    if (item.status === 'done') done += 1;
+  }
+  const open = ts.length - done;
+  const pr = ts.length ? Math.round((done / ts.length) * 100) : 0;
   let progressColor = '';
   if (p.status === 'complete') progressColor = 'green';
   else if (p.status === 'risk') progressColor = 'red';
@@ -31,12 +35,19 @@ export function pageProjects() {
   const q = (u.projQ || '').toLowerCase();
   const st = u.projStatus || 'all';
   const sort = u.projSort || 'recent';
-  let ps = visibleProjects().filter(p => (st === 'all' || p.status === st) && (!q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)));
+  const allProjects = visibleProjects();
+  let activeProjects = 0;
+  let completedProjects = 0;
+  for (const project of allProjects) {
+    if (project.status === 'complete') completedProjects += 1;
+    else activeProjects += 1;
+  }
+  let ps = allProjects.filter(p => (st === 'all' || p.status === st) && (!q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)));
   const sorter = { recent: p => p.last, name: p => p.name, due: p => p.due, progress: p => -progressOf(p.id) }[sort];
   ps.sort((a, b) => (sorter(a) > sorter(b) ? 1 : -1));
   const view = u.projView;
   let body;
-  if (!visibleProjects().length)
+  if (!allProjects.length)
     body = `<div class="panel">${empty('folder-kanban', t('projects.noProjects'), t('projects.noProjectsText'), `<button class="btn btn-primary btn-sm" data-a="newProject">${ic('plus', 14)}${t('projects.createProject')}</button>`)}</div>`;
   else if (!ps.length)
     body = `<div class="panel">${empty('search-x', t('common.noResults'), t('projects.noMatches'), `<button class="btn btn-secondary btn-sm" data-a="clearProjFilters">${t('common.clearFilters')}</button>`)}</div>`;
@@ -59,7 +70,7 @@ export function pageProjects() {
       .join('')}
     </tbody></table></div>`;
   return `<div class="page wide">
-    <div class="ph"><div><h1>${t('projects.title')}</h1><p>${t('projects.activeCompleted', { active: visibleProjects().filter(p => p.status !== 'complete').length, completed: visibleProjects().filter(p => p.status === 'complete').length })}</p></div></div>
+    <div class="ph"><div><h1>${t('projects.title')}</h1><p>${t('projects.activeCompleted', { active: activeProjects, completed: completedProjects })}</p></div></div>
     <div class="row" style="margin-bottom:16px;flex-wrap:wrap;gap:8px">
       <div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="proj-q" data-in="projQ" placeholder="${t('projects.searchPlaceholder')}" value="${esc(u.projQ || '')}" aria-label="${t('projects.searchPlaceholder')}"></div>
       <select class="select" style="height:26px;width:auto;font-size:12px" data-in="projStatus" aria-label="${t('projects.filterByStatus')}"><option value="all">${t('projects.allStatuses')}</option>${Object.entries(

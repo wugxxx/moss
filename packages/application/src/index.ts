@@ -170,9 +170,11 @@ function appendActivity(
   });
 }
 
+const displayDateFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
 function displayDate(value: string | null): string {
   if (!value) return '(cleared)';
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+  return displayDateFormatter.format(new Date(`${value}T00:00:00Z`));
 }
 
 function todayIsoDate(): IsoDate {
