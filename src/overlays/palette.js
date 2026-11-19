@@ -3,7 +3,7 @@ import { $, MOD, clamp, esc } from '../core/utils.js';
 import { LOGO } from '../core/brand.js';
 import { ic } from '../core/icons.js';
 import { projectStatusMeta } from '../core/constants.js';
-import { D, S, allTasks, pColor, proj } from '../core/store.js';
+import { D, S, allTasks, pColor, proj, visibleProjects } from '../core/store.js';
 import { fileInfo, hl, stIcon } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
 import { go, render } from '../shell/render.js';
@@ -78,6 +78,17 @@ export function paletteItems() {
   const sc = pl.mode === 'search' ? pl.scope : 'all';
   const lim = sc === 'all' ? 4 : 12;
   if (pl.mode === 'search' && !q) {
+    const project = visibleProjects()[0];
+    const suggested = [
+      { icon: 'clock-alert', name: tr('palette.overdueTasks'), run: () => A.goTasks({ dataset: { f: 'overdue' } }) },
+      { icon: 'circle-check', name: tr('palette.allOpenTasks'), run: () => A.goTasks({ dataset: { f: 'open' } }) },
+    ];
+    if (project) {
+      suggested.push(
+        { icon: 'signal-high', name: tr('palette.highPriorityIn', { project: project.name }), run: () => go('project', { id: project.id, tab: 'board' }) },
+        { icon: 'paperclip', name: tr('palette.filesIn', { project: project.name }), run: () => go('project', { id: project.id, tab: 'files' }) },
+      );
+    }
     groups.push({
       name: tr('palette.recentSearches'),
       items: D().recentSearches.map(s => ({
@@ -92,18 +103,7 @@ export function paletteItems() {
     });
     groups.push({
       name: tr('palette.suggested'),
-      items: [
-        { icon: 'clock-alert', name: tr('palette.overdueTasks'), run: () => A.goTasks({ dataset: { f: 'overdue' } }) },
-        { icon: 'circle-check', name: tr('palette.allOpenTasks'), run: () => A.goTasks({ dataset: { f: 'open' } }) },
-        {
-          icon: 'signal-high',
-          name: tr('palette.highPriorityIn', { project: 'Website Redesign' }),
-          run: () => {
-            go('project', { id: 'p1', tab: 'v:v1' });
-          },
-        },
-        { icon: 'paperclip', name: tr('palette.filesIn', { project: 'Website Redesign' }), run: () => go('project', { id: 'p1', tab: 'files' }) },
-      ],
+      items: suggested,
     });
     return groups;
   }

@@ -110,6 +110,17 @@ export const PSTAT = {
   },
 };
 export const projectStatusMeta = id => PSTAT[id] || PSTAT.planning;
+export const RECURRENCES = [
+  { id: '', key: 'popovers.doesNotRepeat' },
+  { id: 'daily', key: 'popovers.daily' },
+  { id: 'weekly', key: 'popovers.weekly' },
+  { id: 'biweekly', key: 'popovers.everyTwoWeeks' },
+  { id: 'monthly', key: 'popovers.monthly' },
+];
+export const recurrenceLabel = id => {
+  const item = RECURRENCES.find(recurrence => recurrence.id === (id || ''));
+  return item ? t(item.key) : '';
+};
 export const PCOLORS = {
   indigo: '#4e765f',
   blue: '#7899a0',

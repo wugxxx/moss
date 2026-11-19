@@ -1,7 +1,7 @@
 /* ---------------- MODALS ---------------- */
 import { $$, MOD, ago, decodeEntities, esc, fmtDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { LABEL_COLORS, PCOLORS, PICONS } from '../core/constants.js';
+import { LABEL_COLORS, PCOLORS, PICONS, recurrenceLabel } from '../core/constants.js';
 import { D, S, pColor, proj, task } from '../core/store.js';
 import { FT, filePrev, lbl, prPill, stPill } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
@@ -95,7 +95,7 @@ export function taskModal(m, H) {
       ${formChip('date', `${ic('calendar', 13)}${f.due ? tr('common.dueOn', { date: fmtDate(f.due) }) : tr('common.dueDate')}`, 'due')}
       ${formChip('date', `${ic('calendar-arrow-up', 13)}${f.start ? tr('common.startsOn', { date: fmtDate(f.start) }) : tr('common.startDate')}`, 'start')}
       ${formChip('labels', f.labels.length ? f.labels.map(lbl).join('') : `${ic('tag', 13)}${tr('common.labels')}`, tr('common.labels'))}
-      ${formChip('recur', `${ic('repeat', 13)}${f.recur || tr('modals.repeat')}`, tr('modals.repeat'))}
+      ${formChip('recur', `${ic('repeat', 13)}${f.recur ? recurrenceLabel(f.recur) : tr('modals.repeat')}`, tr('modals.repeat'))}
     </div>
     <div class="field"><span class="label">${tr('common.subtasks')}</span>
       ${f.subtasks.map((s, i) => `<div class="subt" style="padding:0 4px">${ic('circle', 13)}<span class="s">${esc(s.title)}</span><button type="button" class="ibtn ibtn-xs x" style="opacity:1" data-a="formRmSub" data-i="${i}" aria-label="${tr('common.remove')}">${ic('x', 12)}</button></div>`).join('')}

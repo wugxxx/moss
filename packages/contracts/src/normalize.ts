@@ -1,5 +1,6 @@
 import type { Project, Task, WorkspaceSnapshot } from './entities.js';
 import { normalizeLabelDefinitions } from './labels.js';
+import { normalizeTaskRecurrence } from './recurrence.js';
 import { normalizeProjectLast } from './timestamps.js';
 
 function finiteRevision(value: unknown): number {
@@ -14,7 +15,7 @@ function normalizeTask(task: Task): Task {
     attachments: task.attachments ?? [],
     deps: task.deps ?? [],
     fav: task.fav ?? false,
-    recur: task.recur ?? null,
+    recur: normalizeTaskRecurrence(task.recur),
     revision: finiteRevision(task.revision),
   };
 }
