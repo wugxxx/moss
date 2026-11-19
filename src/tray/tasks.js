@@ -1,5 +1,6 @@
 import { focusCounts } from '../core/focus-stats.js';
 import { priorityWeight } from '../core/constants.js';
+import { parse } from '../core/utils.js';
 
 const priorityOf = task => priorityWeight(task.priority);
 
@@ -7,8 +8,10 @@ function compareToday(a, b) {
   return priorityOf(b) - priorityOf(a) || (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title);
 }
 
+const dueTime = task => (task.due ? (parse(task.due)?.getTime() ?? 0) : Number.MAX_SAFE_INTEGER);
+
 function compareOverdue(a, b) {
-  return String(a.due ?? '').localeCompare(String(b.due ?? '')) || compareToday(a, b);
+  return dueTime(a) - dueTime(b) || compareToday(a, b);
 }
 
 export function activeWorkspaceTasks(snapshot) {

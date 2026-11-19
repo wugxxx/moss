@@ -1,9 +1,9 @@
 /* ---------- HOME: work overview ---------- */
-import { TODAY, diffD, dOff, esc, fmtDate, parse } from '../core/utils.js';
+import { TODAY, dateFormatter, diffD, dOff, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { allTasks, isOver, me, progressOf, tasksOf, visibleProjects } from '../core/store.js';
+import { allTasks, isOver, me, tasksOf, visibleProjects } from '../core/store.js';
 import { empty, pIcon, progBar } from '../ui/helpers.js';
-import { getIntlLocale, t } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 
 const heat = n => (n === 0 ? '' : `style="--heat:color-mix(in srgb, var(--accent) ${Math.min(10 + n * 3, 40)}%, transparent)"`);
 
@@ -18,9 +18,13 @@ function dueCell(date, i, count) {
 
 function projectRow(p) {
   const ts = tasksOf(p.id);
-  const pr = progressOf(p.id);
-  const done = ts.filter(item => item.status === 'done').length;
-  const overdue = ts.filter(isOver).length;
+  let done = 0;
+  let overdue = 0;
+  for (const item of ts) {
+    if (item.status === 'done') done += 1;
+    if (isOver(item)) overdue += 1;
+  }
+  const pr = ts.length ? Math.round((done / ts.length) * 100) : 0;
   return `<div class="prow" data-a="go" data-r="project" data-id="${p.id}" data-tab="overview" role="link" tabindex="0" aria-label="${esc(p.name)}">
     ${pIcon(p)}
     <span class="pname trunc">${esc(p.name)}</span>
@@ -51,25 +55,35 @@ export function pageHome() {
   const open = all.filter(item => item.status !== 'done');
   const activeP = visibleProjects().filter(p => p.status !== 'complete');
 
-  const overdue = open.filter(isOver).length;
-  const dueToday = open.filter(item => item.due && diffD(parse(item.due), TODAY) === 0).length;
-  const upcoming = open.filter(item => {
-    if (!item.due) return false;
-    const n = diffD(parse(item.due), TODAY);
-    return n >= 1 && n <= 7;
-  }).length;
-  const startsToday = open.filter(item => item.start && diffD(parse(item.start), TODAY) === 0).length;
+  const todayIso = dOff(0);
+  const dueByDate = new Map();
+  let overdue = 0;
+  let dueToday = 0;
+  let upcoming = 0;
+  let startsToday = 0;
+  for (const item of open) {
+    if (isOver(item)) overdue += 1;
+    if (item.due) {
+      dueByDate.set(item.due, (dueByDate.get(item.due) ?? 0) + 1);
+      if (item.due === todayIso) dueToday += 1;
+      else {
+        const n = diffD(parse(item.due), TODAY);
+        if (n >= 1 && n <= 7) upcoming += 1;
+      }
+    }
+    if (item.start === todayIso) startsToday += 1;
+  }
 
   const cells = [];
   let totalDue = 0;
   for (let i = 0; i < 7; i++) {
     const date = dOff(i);
-    const count = open.filter(item => item.due === date).length;
+    const count = dueByDate.get(date) ?? 0;
     totalDue += count;
     cells.push(dueCell(date, i, count));
   }
 
-  const dateLine = new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(TODAY);
+  const dateLine = dateFormatter({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(TODAY);
 
   const stats = [
     { v: open.length, label: t('home.statPending'), f: 'open' },

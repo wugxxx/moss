@@ -17,7 +17,16 @@ export function calendarHtml(ts, opt = {}) {
   const cur = parse(S.ui.calDate);
   const mode = S.ui.calMode;
   const evs = opt.events ? D().events.filter(e => !opt.project || e.project === opt.project) : [];
-  const itemsOn = ds => [...evs.filter(e => e.date === ds).map(e => ({ ev: e })), ...ts.filter(t => t.due === ds).map(t => ({ t }))];
+  const itemsByDay = new Map();
+  const addItem = (date, item) => {
+    if (!date) return;
+    const list = itemsByDay.get(date);
+    if (list) list.push(item);
+    else itemsByDay.set(date, [item]);
+  };
+  for (const event of evs) addItem(event.date, { ev: event });
+  for (const task of ts) addItem(task.due, { t: task });
+  const itemsOn = ds => [...(itemsByDay.get(ds) ?? [])];
   const wdn = Array.from({ length: 7 }, (_, i) => weekdayShort((i + S.prefs.weekStart) % 7));
   const chip = it => {
     if (it.ev) {

@@ -1,6 +1,6 @@
 import './tray.css';
-import { getIntlLocale, normalizeLocale, setLocale, t } from '../i18n/index.js';
-import { diffD, esc, iso, parse, sod } from '../core/utils.js';
+import { normalizeLocale, setLocale, t } from '../i18n/index.js';
+import { dateFormatter, diffD, esc, iso, parse, sod } from '../core/utils.js';
 import { PCOLORS } from '../core/constants.js';
 import { collectTrayTasks } from './tasks.js';
 
@@ -44,8 +44,8 @@ function applyPreferences() {
 }
 
 function dateLine(day) {
-  const date = new Intl.DateTimeFormat(getIntlLocale(), { month: 'long', day: 'numeric' }).format(day);
-  const weekday = new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'long' }).format(day);
+  const date = dateFormatter({ month: 'long', day: 'numeric' }).format(day);
+  const weekday = dateFormatter({ weekday: 'long' }).format(day);
   return `${date} · ${weekday}`;
 }
 
