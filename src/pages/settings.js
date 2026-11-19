@@ -7,8 +7,6 @@ import { D, S, labelColor, labelName, labels, me } from '../core/store.js';
 import { av } from '../ui/helpers.js';
 import { SHORTCUTS } from '../overlays/modals.js';
 import { archiveBody } from '../features/archive.js';
-import { workspace } from '../core/workspace-client.js';
-import { render } from '../shell/render.js';
 import { LOCALE_OPTIONS, t, tHtml } from '../i18n/index.js';
 
 export const SET_NAV = [
@@ -299,28 +297,7 @@ function labelsSettings() {
 
 function dataSettings() {
   const current = S.ui.sync;
-  if (!current) {
-    const requestId = (S.ui.syncRequestId || 0) + 1;
-    S.ui.syncRequestId = requestId;
-    void workspace
-      .syncStatus()
-      .then(sync => {
-        if (S.ui.syncRequestId !== requestId) return;
-        S.ui.sync = sync;
-        if (S.ui.route === 'settings' && S.ui.params.sec === 'data') render();
-      })
-      .catch(error => {
-        if (S.ui.syncRequestId !== requestId) return;
-        S.ui.sync = {
-          state: 'error',
-          pending: 0,
-          configured: false,
-          lastError: error instanceof Error ? error.message : String(error),
-        };
-        if (S.ui.route === 'settings' && S.ui.params.sec === 'data') render();
-      });
-    return `<p class="lead">${t('settings.loadingSync')}</p>`;
-  }
+  if (!current) return `<p class="lead">${t('settings.loadingSync')}</p>`;
 
   const P = S.prefs;
   const d = D();

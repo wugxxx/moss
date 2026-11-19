@@ -4,6 +4,7 @@ import { STATUSES } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { go, render } from '../shell/render.js';
 import { closeModal } from '../overlays/modals.js';
+import { paletteMove } from '../overlays/palette.js';
 import { closePop } from '../overlays/popovers.js';
 import { A, KEY } from './actions.js';
 
@@ -66,19 +67,14 @@ document.addEventListener('keydown', e => {
     }
   }
   if (pl) {
-    const n = pl._flat?.length || 0;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      pl.hl = (pl.hl + 1) % Math.max(n, 1);
-      render();
-      $('.pi.hl')?.scrollIntoView({ block: 'nearest' });
+      paletteMove(1);
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      pl.hl = (pl.hl - 1 + n) % Math.max(n, 1);
-      render();
-      $('.pi.hl')?.scrollIntoView({ block: 'nearest' });
+      paletteMove(-1);
       return;
     }
     if (e.key === 'Enter') {
