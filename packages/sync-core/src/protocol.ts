@@ -1,4 +1,4 @@
-import type { WorkspaceCommand } from '@moss/contracts';
+import type { InvoiceRecord, SessionRecord, WorkspaceCommand, WorkspaceSummary } from '@moss/contracts';
 
 export const SYNC_PROTOCOL_VERSION = 1;
 
@@ -72,9 +72,9 @@ export interface SyncWorkspaceValue {
   brand?: boolean;
   projOrder: string[];
   me?: string;
-  workspaces?: Array<Record<string, unknown>>;
-  sessions?: Array<Record<string, unknown>>;
-  invoices?: Array<Record<string, unknown>>;
+  workspaces?: WorkspaceSummary[];
+  sessions?: SessionRecord[];
+  invoices?: InvoiceRecord[];
   tfa?: boolean;
   notifPrefs?: Record<string, boolean>;
   labels?: Array<{ id: string; name: string; color: string }>;

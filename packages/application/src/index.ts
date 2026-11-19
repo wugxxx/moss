@@ -1,8 +1,12 @@
 import type {
+  ActivityVerb,
+  AffectedEntities,
   CalendarEvent,
   CommandResult,
   EntityId,
+  EntityReference,
   FileRecord,
+  IsoDate,
   LabelDefinition,
   Project,
   ProjectTaskCreateInput,
@@ -149,7 +153,7 @@ function touchProject(project: Project): Project {
 function appendActivity(
   snapshot: WorkspaceSnapshot,
   entry: {
-    verb: string;
+    verb: ActivityVerb;
     task?: Task | null;
     project?: Project | null;
     extra?: string;
@@ -169,6 +173,10 @@ function appendActivity(
 function displayDate(value: string | null): string {
   if (!value) return '(cleared)';
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+}
+
+function todayIsoDate(): IsoDate {
+  return new Date().toISOString().slice(0, 10) as IsoDate;
 }
 
 function appendTaskPatchActivity(snapshot: WorkspaceSnapshot, previous: Task, next: Task, patch: TaskPatch): void {
@@ -260,7 +268,7 @@ function createTaskRecord(snapshot: WorkspaceSnapshot, project: Project, input: 
     labels: input.labels ?? [],
     subtasks: input.subtasks ?? [],
     attachments: input.attachments ?? [],
-    deps: [],
+    deps: input.deps ?? [],
     desc: input.desc ?? '',
     estimate: input.estimate ?? null,
     created: now(),
@@ -408,7 +416,7 @@ export class WorkspaceApplication {
     }
   }
 
-  private apply(snapshot: WorkspaceSnapshot, command: WorkspaceCommand): { type: 'task' | 'project' | 'workspace'; ids: EntityId[] } {
+  private apply(snapshot: WorkspaceSnapshot, command: WorkspaceCommand): AffectedEntities {
     switch (command.type) {
       case 'task.create': {
         const project = projectById(snapshot, command.payload.projectId);
@@ -441,7 +449,7 @@ export class WorkspaceApplication {
         const previous = snapshot.tasks[index]!;
         const patch: TaskPatch = { order: command.payload.order };
         if (command.payload.status) patch.status = command.payload.status;
-        if (command.payload.projectId) patch.project = command.payload.projectId;
+        if (command.payload.project) patch.project = command.payload.project;
         snapshot.tasks[index] = applyTaskPatch(snapshot.tasks[index]!, patch, snapshot);
         appendTaskPatchActivity(snapshot, previous, snapshot.tasks[index]!, patch);
         return { type: 'task', ids: [command.entityId] };
@@ -539,8 +547,8 @@ export class WorkspaceApplication {
       }
       case 'project.create': {
         const member = snapshot.me;
-        const start = command.payload.start ?? new Date().toISOString().slice(0, 10);
-        const due = command.payload.due ?? new Date().toISOString().slice(0, 10);
+        const start = command.payload.start ?? todayIsoDate();
+        const due = command.payload.due ?? todayIsoDate();
         const milestones = normalizeMilestones(command.payload.milestones ?? []);
         assertProjectSchedule(start, due, milestones);
         const project: Project = {
@@ -618,6 +626,13 @@ export class WorkspaceApplication {
       case 'project.delete': {
         const project = projectById(snapshot, command.entityId);
         const taskIds = new Set(snapshot.tasks.filter(task => task.project === project.id).map(task => task.id));
+        const dependentTaskIds = snapshot.tasks.filter(task => !taskIds.has(task.id) && task.deps.some(id => taskIds.has(id))).map(task => task.id);
+        const commentIds = snapshot.comments.filter(comment => taskIds.has(comment.task)).map(comment => comment.id);
+        const fileIds = snapshot.files
+          .filter(file => file.project === project.id || (file.task !== null && file.task !== undefined && taskIds.has(file.task)))
+          .map(file => file.id);
+        const eventIds = snapshot.events.filter(event => event.project === project.id).map(event => event.id);
+        const savedViewIds = snapshot.savedViews.filter(view => view.project === project.id).map(view => view.id);
         snapshot.tasks = snapshot.tasks
           .filter(task => !taskIds.has(task.id))
           .map(task =>
@@ -634,7 +649,14 @@ export class WorkspaceApplication {
         snapshot.savedViews = snapshot.savedViews.filter(view => view.project !== project.id);
         snapshot.projects = snapshot.projects.filter(item => item.id !== project.id);
         snapshot.projOrder = snapshot.projOrder.filter(id => id !== project.id);
-        return { type: 'project', ids: [project.id] };
+        const cascaded: EntityReference[] = [];
+        const affectedTaskIds = [...new Set([...taskIds, ...dependentTaskIds])];
+        if (affectedTaskIds.length) cascaded.push({ type: 'task', ids: affectedTaskIds });
+        if (commentIds.length) cascaded.push({ type: 'comment', ids: commentIds });
+        if (fileIds.length) cascaded.push({ type: 'file', ids: fileIds });
+        if (eventIds.length) cascaded.push({ type: 'event', ids: eventIds });
+        if (savedViewIds.length) cascaded.push({ type: 'savedView', ids: savedViewIds });
+        return { type: 'project', ids: [project.id], ...(cascaded.length ? { cascaded } : {}) };
       }
       case 'label.create': {
         const label = normalizeLabel(command.payload.label);

@@ -1,4 +1,14 @@
-import type { ChangeSet, CommandResult, EntityId, WorkspaceCommand, WorkspaceQuery, WorkspaceQueryResult, WorkspaceSnapshot } from '@moss/contracts';
+import type {
+  ChangeSet,
+  CommandContext,
+  CommandResult,
+  EntityId,
+  IsoTimestamp,
+  WorkspaceCommand,
+  WorkspaceQuery,
+  WorkspaceQueryResult,
+  WorkspaceSnapshot,
+} from '@moss/contracts';
 
 export interface SyncStatus {
   state: 'local' | 'syncing' | 'synced' | 'offline' | 'error';
@@ -25,13 +35,13 @@ export interface WorkspaceClient {
   replaceSnapshot(snapshot: WorkspaceSnapshot): Promise<void>;
 }
 
-export function commandContext(workspaceId = 'local', actorId = 'm1') {
+export function commandContext(workspaceId = 'local', actorId = 'm1'): CommandContext {
   return {
     workspaceId,
     actorId,
     deviceId: 'local-device',
     clientCommandId: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
+    createdAt: new Date().toISOString() as IsoTimestamp,
   };
 }
 

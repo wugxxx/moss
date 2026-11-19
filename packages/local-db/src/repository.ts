@@ -5,12 +5,16 @@ import type {
   Comment,
   CommandResult,
   FileRecord,
+  InvoiceRecord,
   Member,
+  NotificationRecord,
   Project,
   SavedView,
+  SessionRecord,
   Task,
   WorkspaceCommand,
   WorkspaceSnapshot,
+  WorkspaceSummary,
 } from '@moss/contracts';
 import type { CommandReceipt, WorkspaceCommitContext, WorkspaceRepository } from '@moss/application';
 import type { SyncChange, SyncEntityKind, SyncWorkspaceValue } from '@moss/sync-core';
@@ -87,13 +91,13 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
     if (!workspace) throw new Error(`Workspace ${this.workspaceId} was not found`);
 
     const metadata = JSON.parse(workspace.data) as {
-      workspaces?: Array<Record<string, unknown>>;
-      notifs?: Array<Record<string, unknown>>;
+      workspaces?: WorkspaceSummary[];
+      notifs?: NotificationRecord[];
       events?: CalendarEvent[];
       projOrder?: string[];
       recentSearches?: string[];
-      sessions?: Array<Record<string, unknown>>;
-      invoices?: Array<Record<string, unknown>>;
+      sessions?: SessionRecord[];
+      invoices?: InvoiceRecord[];
       tfa?: boolean;
       notifPrefs?: Record<string, boolean>;
       labels?: unknown;

@@ -46,6 +46,32 @@ describe('MemoryWorkspaceClient', () => {
     expect(await client.query({ type: 'tasks.list' })).toHaveLength(1);
   });
 
+  it('creates tasks with dependencies and moves them between projects', async () => {
+    const snapshot = snapshotFixture();
+    snapshot.projects.push(projectFixture({ id: 'project-2', key: 'OTH', name: 'Other project' }));
+    snapshot.projOrder.push('project-2');
+    const client = new MemoryWorkspaceClient(snapshot);
+
+    const created = await client.execute({
+      ...commandContext('workspace-1'),
+      type: 'task.create',
+      payload: { projectId: 'project-1', title: 'Dependent task', deps: ['task-1'] },
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const taskId = created.affected.ids[0]!;
+    expect(client.snapshot().tasks.find(task => task.id === taskId)?.deps).toEqual(['task-1']);
+
+    const moved = await client.execute({
+      ...commandContext('workspace-1'),
+      type: 'task.move',
+      entityId: taskId,
+      payload: { order: 3, project: 'project-2' },
+    });
+    expect(moved.ok).toBe(true);
+    expect(client.snapshot().tasks.find(task => task.id === taskId)?.project).toBe('project-2');
+  });
+
   it('creates, edits, reorders, and deletes workspace labels', async () => {
     const client = new MemoryWorkspaceClient(snapshotFixture());
     expect(client.snapshot().labels).toEqual([]);
@@ -203,6 +229,7 @@ describe('MemoryWorkspaceClient', () => {
       taskFixture({ id: 'task-1', project: 'project-1' }),
       taskFixture({ id: 'task-2', key: 'PRJ-202', project: 'project-2', deps: ['task-1'] }),
     ];
+    snapshot.comments = [{ id: 'comment-1', task: 'task-1', by: 'member-1', at: 1, text: 'Note', re: {} }];
     snapshot.events = [{ id: 'event-1', title: 'Planning', date: '2026-11-02', time: '10:00', project: 'project-1' }];
     snapshot.savedViews = [{ id: 'view-1', project: 'project-1', name: 'Project view', type: 'list', filters: [] }];
     snapshot.files = [{ id: 'file-1', project: 'project-1', task: 'task-1', name: 'brief.pdf', type: 'pdf', size: '1 KB', by: 'member-1', at: 1 }];
@@ -216,6 +243,14 @@ describe('MemoryWorkspaceClient', () => {
     });
 
     expect(removed.ok).toBe(true);
+    if (!removed.ok) return;
+    expect(removed.affected.cascaded).toEqual([
+      { type: 'task', ids: ['task-1', 'task-2'] },
+      { type: 'comment', ids: ['comment-1'] },
+      { type: 'file', ids: ['file-1'] },
+      { type: 'event', ids: ['event-1'] },
+      { type: 'savedView', ids: ['view-1'] },
+    ]);
     const remaining = client.snapshot();
     expect(remaining.tasks.map(task => task.id)).toEqual(['task-2']);
     expect(remaining.tasks[0]?.deps).toEqual([]);
@@ -223,6 +258,7 @@ describe('MemoryWorkspaceClient', () => {
     expect(remaining.events).toEqual([]);
     expect(remaining.savedViews).toEqual([]);
     expect(remaining.files).toEqual([]);
+    expect(remaining.comments).toEqual([]);
     expect(remaining.projOrder).not.toContain('project-1');
   });
 
