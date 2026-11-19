@@ -33,7 +33,7 @@ export class SqliteSyncRunner {
     const state = syncState(this.options.db, this.options.workspaceId);
     const pending = pendingCount(this.options.db, this.options.workspaceId);
     return {
-      state: normalizeState(state.lastState, pending),
+      state: normalizeState(state.lastState, pending, this.inFlight !== null),
       pending,
       configured: Boolean(this.options.transport),
       conflictCount: outboxCount(this.options.db, this.options.workspaceId, 'conflict'),
@@ -140,8 +140,9 @@ function hasActor(item: OutboxItem): boolean {
   return Boolean(item.command.actorId);
 }
 
-function normalizeState(state: string, pending: number): SyncStatus['state'] {
-  if (state === 'syncing' || state === 'offline' || state === 'error') return state;
+function normalizeState(state: string, pending: number, running: boolean): SyncStatus['state'] {
+  if (state === 'syncing') return running ? 'syncing' : 'local';
+  if (state === 'offline' || state === 'error') return state;
   if (pending > 0) return 'local';
   return state === 'synced' ? 'synced' : 'local';
 }

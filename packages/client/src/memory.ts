@@ -109,8 +109,7 @@ export class MemoryWorkspaceClient implements WorkspaceClient {
       this.repository.replaceSnapshot(previous);
       return results;
     }
-    for (const result of results) {
-      if (!result.ok) continue;
+    for (const result of results.filter((item): item is Extract<CommandResult, { ok: true }> => item.ok)) {
       const change: ChangeSet = { revision: result.revision, affected: result.affected };
       this.listeners.forEach(listener => listener(change));
     }

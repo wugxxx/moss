@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commandContext } from '@moss/client';
-import { CORRUPT_OUTBOX_ERROR, createSqliteWorkspace, listOutbox, openDatabase, syncState } from '@moss/local-db';
+import { CORRUPT_OUTBOX_ERROR, createSqliteWorkspace, listOutbox, openDatabase, setSyncState, syncState } from '@moss/local-db';
 import { MemorySyncTransport, SyncTransportError } from '@moss/sync-core';
 import { snapshotFixture } from '@moss/test-fixtures';
 
@@ -40,6 +40,15 @@ describe('SQLite sync runner', () => {
 
     expect(workspace.syncRunner.status()).toMatchObject({ state: 'local', pending: 1, configured: false });
     expect(await workspace.client.sync()).toMatchObject({ state: 'local', pending: 1, configured: false });
+    db.close();
+  });
+
+  it('does not report a stale syncing state after a crashed pass', () => {
+    const db = openDatabase({ path: databasePath() });
+    const workspace = createSqliteWorkspace(db, { initialSnapshot: snapshotFixture() });
+    setSyncState(db, workspace.repository.workspaceId, 'syncing', null);
+
+    expect(workspace.syncRunner.status()).toMatchObject({ state: 'local', pending: 0, configured: false });
     db.close();
   });
 
