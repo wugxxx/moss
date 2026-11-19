@@ -101,6 +101,10 @@ export function importLegacySnapshot(
       task: mapValue(entry.task, taskIds),
       project: mapValue(entry.project, projectIds),
     })),
+    events: snapshot.events.map(event => ({
+      ...event,
+      project: mapValue(event.project, projectIds) ?? event.project,
+    })),
     files: snapshot.files.map(file => ({
       ...file,
       id: fileIds.get(file.id) ?? file.id,
