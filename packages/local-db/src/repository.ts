@@ -278,17 +278,6 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
   }
 
   private replaceSnapshotUnsafe(snapshot: WorkspaceSnapshot, at: string): void {
-    const previousTasks = new Set(
-      (this.db.prepare('SELECT data FROM tasks WHERE workspace_id = ? AND deleted_at IS NULL').all(this.workspaceId) as unknown as Array<{ data: string }>).map(
-        row => (JSON.parse(row.data) as Task).id,
-      ),
-    );
-    const previousProjects = new Set(
-      (
-        this.db.prepare('SELECT data FROM projects WHERE workspace_id = ? AND deleted_at IS NULL').all(this.workspaceId) as unknown as Array<{ data: string }>
-      ).map(row => (JSON.parse(row.data) as Project).id),
-    );
-
     this.upsertWorkspace(snapshot, at);
     this.syncTable('members', snapshot.members, snapshot, at);
     this.syncTable('projects', snapshot.projects, snapshot, at, project => ({ rank: snapshot.projOrder.indexOf(project.id) }));
@@ -311,18 +300,6 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
     }
 
     this.setMetadata(snapshot, at);
-
-    const now = new Date(this.clock.now()).toISOString();
-    const taskIds = new Set(snapshot.tasks.map(task => task.id));
-    const projectIds = new Set(snapshot.projects.map(project => project.id));
-    for (const id of previousTasks) {
-      if (taskIds.has(id)) continue;
-      this.addTombstone('task', id, now);
-    }
-    for (const id of previousProjects) {
-      if (projectIds.has(id)) continue;
-      this.addTombstone('project', id, now);
-    }
   }
 
   private upsertWorkspace(snapshot: WorkspaceSnapshot, at: string): void {
@@ -439,10 +416,12 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
   private addTombstone(entityType: string, id: string, at: string): void {
     const tombstoneType = entityKind(entityType);
     const table = tableForKind(tombstoneType);
+    const entity = this.db.prepare(`SELECT revision FROM ${table} WHERE workspace_id = ? AND id = ?`).get(this.workspaceId, id) as unknown as
+      { revision: number } | undefined;
     const previous = this.db
       .prepare('SELECT revision FROM entity_tombstones WHERE workspace_id = ? AND entity_type = ? AND entity_id = ?')
       .get(this.workspaceId, tombstoneType, id) as unknown as { revision: number } | undefined;
-    const revision = Math.max(0, Number(previous?.revision ?? 0) + 1);
+    const revision = Math.max(Number(entity?.revision ?? 0), Number(previous?.revision ?? 0) + 1);
     this.db
       .prepare(
         `INSERT INTO entity_tombstones (workspace_id, entity_type, entity_id, revision, deleted_at)

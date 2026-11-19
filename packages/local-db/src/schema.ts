@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 export interface Migration {
@@ -191,44 +192,63 @@ export const migrations: readonly Migration[] = [
   },
 ];
 
+function migrationChecksum(migration: Migration): string {
+  return createHash('sha256').update(`${migration.version}\n${migration.name}\n${migration.sql}`).digest('hex');
+}
+
 export function migrate(db: DatabaseSync): number {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      version INTEGER PRIMARY KEY,
-      name TEXT NOT NULL,
-      applied_at TEXT NOT NULL
-    ) STRICT;
-  `);
-
-  const applied = new Set(
-    db
-      .prepare('SELECT version FROM schema_migrations')
-      .all()
-      .map(row => Number(row.version)),
-  );
-
-  let latest = 0;
-  for (const migration of migrations) {
-    if (applied.has(migration.version)) {
-      latest = migration.version;
-      continue;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        applied_at TEXT NOT NULL
+      ) STRICT;
+    `);
+    const columns = db.prepare('PRAGMA table_info(schema_migrations)').all() as unknown as Array<{ name: string }>;
+    if (!columns.some(column => column.name === 'checksum')) {
+      db.exec('ALTER TABLE schema_migrations ADD COLUMN checksum TEXT');
     }
 
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      db.exec(migration.sql);
-      db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)').run(migration.version, migration.name, new Date().toISOString());
-      db.exec('COMMIT');
-      latest = migration.version;
-    } catch (error) {
-      try {
-        db.exec('ROLLBACK');
-      } catch {
-        // SQLite already rolled back the failed migration.
+    const applied = new Map(
+      (db.prepare('SELECT version, checksum FROM schema_migrations').all() as unknown as Array<{ version: number; checksum: string | null }>).map(row => [
+        Number(row.version),
+        row.checksum,
+      ]),
+    );
+
+    let latest = 0;
+    for (const migration of migrations) {
+      const checksum = migrationChecksum(migration);
+      if (applied.has(migration.version)) {
+        const stored = applied.get(migration.version);
+        if (stored && stored !== checksum) throw new Error(`Migration ${migration.version} checksum mismatch`);
+        if (!stored) {
+          db.prepare('UPDATE schema_migrations SET checksum = ? WHERE version = ?').run(checksum, migration.version);
+        }
+        latest = migration.version;
+        continue;
       }
-      throw error;
-    }
-  }
 
-  return latest;
+      db.exec(migration.sql);
+      db.prepare('INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, ?)').run(
+        migration.version,
+        migration.name,
+        checksum,
+        new Date().toISOString(),
+      );
+      latest = migration.version;
+    }
+
+    db.exec('COMMIT');
+    return latest;
+  } catch (error) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // SQLite already rolled back the failed migration.
+    }
+    throw error;
+  }
 }

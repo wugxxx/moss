@@ -4,7 +4,16 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Task, WorkspaceSnapshot } from '@moss/contracts';
 import { commandContext, LocalWorkspaceClient } from '@moss/client';
-import { createSqliteWorkspace, importLegacySnapshot, listOutbox, openDatabase, pendingCount, SqliteWorkspaceRepository } from '@moss/local-db';
+import {
+  createSqliteWorkspace,
+  importLegacySnapshot,
+  listOutbox,
+  migrate,
+  openDatabase,
+  pendingCount,
+  SqliteWorkspaceRepository,
+  transaction,
+} from '@moss/local-db';
 import { snapshotFixture, taskFixture } from '@moss/test-fixtures';
 
 const directories: string[] = [];
@@ -229,12 +238,60 @@ describe('SQLite workspace store', () => {
     };
     expect((await client.execute(command)).ok).toBe(true);
 
-    const tombstone = db.prepare('SELECT entity_type, entity_id FROM entity_tombstones WHERE workspace_id = ?').get(repository.workspaceId) as unknown as {
+    const tombstone = db
+      .prepare('SELECT entity_type, entity_id, revision FROM entity_tombstones WHERE workspace_id = ?')
+      .get(repository.workspaceId) as unknown as {
       entity_type: string;
       entity_id: string;
+      revision: number;
     };
-    expect(tombstone).toMatchObject({ entity_type: 'task', entity_id: 'task-1' });
+    expect(tombstone).toMatchObject({ entity_type: 'task', entity_id: 'task-1', revision: 1 });
     expect(client.snapshot().tasks).toHaveLength(0);
+    db.close();
+  });
+
+  it('records tombstones at the deleted entity revision', async () => {
+    const snapshot = snapshotFixture();
+    snapshot.tasks[0]!.revision = 5;
+    const { client, db, repository } = createClient(databasePath(), snapshot);
+
+    await client.execute({
+      ...commandContext(repository.workspaceId),
+      type: 'task.delete',
+      entityId: 'task-1',
+      payload: {},
+    });
+
+    const tombstone = db
+      .prepare('SELECT revision FROM entity_tombstones WHERE workspace_id = ? AND entity_type = ? AND entity_id = ?')
+      .get(repository.workspaceId, 'task', 'task-1') as unknown as { revision: number };
+    expect(tombstone.revision).toBe(5);
+    db.close();
+  });
+
+  it('verifies migration checksums and backfills legacy rows', () => {
+    const db = openDatabase({ path: databasePath() });
+    db.prepare('UPDATE schema_migrations SET checksum = NULL WHERE version = 1').run();
+
+    migrate(db);
+
+    const checksums = db.prepare('SELECT version, checksum FROM schema_migrations ORDER BY version').all() as unknown as Array<{
+      version: number;
+      checksum: string | null;
+    }>;
+    expect(checksums.every(row => typeof row.checksum === 'string' && row.checksum.length === 64)).toBe(true);
+
+    db.prepare("UPDATE schema_migrations SET checksum = 'tampered' WHERE version = 1").run();
+    expect(() => migrate(db)).toThrow(/checksum mismatch/);
+    db.close();
+  });
+
+  it('reuses open transactions and rejects asynchronous callbacks', () => {
+    const db = openDatabase({ path: databasePath() });
+
+    expect(transaction(db, () => transaction(db, () => 'nested'))).toBe('nested');
+    expect(() => transaction(db, () => Promise.resolve('later'))).toThrow(/synchronous/);
+    expect(db.isTransaction).toBe(false);
     db.close();
   });
 
@@ -269,6 +326,7 @@ describe('SQLite workspace store', () => {
     snapshot.tasks.push(taskFixture({ id: 'task-2', key: 'PRJ-202', title: 'Dependent task', deps: ['task-1'] }));
     snapshot.comments.push({ id: 'comment-1', task: 'task-2', by: 'member-1', at: 1, text: 'Hello', re: { '👍': ['member-1'] } });
     snapshot.files.push({ id: 'file-1', project: 'project-1', task: 'task-2', name: 'a.pdf', type: 'pdf', size: '1 KB', by: 'member-1', at: 1 });
+    snapshot.events.push({ id: 'event-1', title: 'Review', date: '2026-11-02', time: '10:00', project: 'project-1' });
 
     const db = openDatabase({ path: databasePath() });
     const repository = new SqliteWorkspaceRepository(db);
@@ -282,6 +340,7 @@ describe('SQLite workspace store', () => {
     expect(restored.tasks.find(task => task.id === mappedSecond)?.deps).toContain(mappedFirst);
     expect(restored.comments[0]?.task).toBe(mappedSecond);
     expect(restored.files[0]?.task).toBe(mappedSecond);
+    expect(restored.events[0]?.project).toBe(mappedProject);
     expect(restored.comments[0]?.re['👍']).toEqual([restored.me]);
     expect(restored.tasks).toHaveLength(2);
     db.close();
