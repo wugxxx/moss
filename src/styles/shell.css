@@ -247,12 +247,14 @@ svg.logo {
 }
 .sgroup-h .ibtn {
   opacity: 0;
+  pointer-events: none;
   transition: opacity var(--dur);
 }
 .sgroup:hover .sgroup-h .ibtn,
 .sgroup:focus-within .sgroup-h .ibtn,
 .sgroup-h .ibtn:focus-visible {
   opacity: 1;
+  pointer-events: auto;
 }
 .sitem {
   display: flex;

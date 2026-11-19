@@ -126,7 +126,7 @@ export function renderSidebar() {
       </div>
     </div>
     <div class="side-bot">
-      <button class="sitem" data-a="pop" data-pop="user" style="height:36px" ${u.collapsed ? `data-tip="${t('nav.localProfile')}" data-tip-pos="right"` : ''}>${av(d.me, '', false)}<span class="trunc" style="color:var(--text);font-weight:500">${esc(owner?.name || '')}</span><span class="ct">${ic('chevrons-up-down', 13)}</span></button>
+      <button class="sitem" data-a="pop" data-pop="user" aria-label="${t('nav.localProfile')}" style="height:36px" ${u.collapsed ? `data-tip="${t('nav.localProfile')}" data-tip-pos="right"` : ''}>${av(d.me, '', false)}<span class="trunc" style="color:var(--text);font-weight:500">${esc(owner?.name || '')}</span><span class="ct">${ic('chevrons-up-down', 13)}</span></button>
     </div>
     <div class="side-rsz" role="separator" aria-orientation="vertical" aria-label="${t('nav.resizeSidebar')}" aria-valuemin="${SIDE_MIN}" aria-valuemax="${SIDE_MAX}" aria-valuenow="${sideWidth()}" tabindex="0" data-rsz-side></div>
   </nav>`;
