@@ -175,7 +175,7 @@ describe('MemoryWorkspaceClient', () => {
     const snapshot = snapshotFixture();
     snapshot.tasks = [
       taskFixture({
-        recur: 'Weekly',
+        recur: 'weekly',
         subtasks: [{ id: 'subtask-1', title: 'Step', done: true }],
       }),
     ];

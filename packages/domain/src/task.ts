@@ -1,13 +1,14 @@
-import type { IsoDate, Task, TaskPriority, TaskStatus } from '@moss/contracts';
+import type { IsoDate, Task, TaskPriority, TaskRecurrence, TaskStatus } from '@moss/contracts';
+import { normalizeTaskRecurrence } from '@moss/contracts';
 
 export const TASK_STATUSES: TaskStatus[] = ['backlog', 'todo', 'progress', 'review', 'done'];
 export const TASK_PRIORITIES: TaskPriority[] = ['urgent', 'high', 'medium', 'low', 'none'];
 
-export const RECURRENCE_DAYS: Record<string, number> = {
-  Daily: 1,
-  Weekly: 7,
-  'Every 2 weeks': 14,
-  Monthly: 30,
+export const RECURRENCE_DAYS: Record<TaskRecurrence, number> = {
+  daily: 1,
+  weekly: 7,
+  biweekly: 14,
+  monthly: 30,
 };
 
 export function addDays(isoDate: IsoDate, days: number): IsoDate {
@@ -29,7 +30,9 @@ export function normalizeTaskDates(task: Task): Task {
 
 export function nextRecurringTask(task: Task, now = Date.now()): Task | null {
   if (task.status !== 'done' || !task.recur || !task.due) return null;
-  const due = addDays(task.due, RECURRENCE_DAYS[task.recur] ?? 7);
+  const recurrence = normalizeTaskRecurrence(task.recur);
+  if (!recurrence) return null;
+  const due = addDays(task.due, RECURRENCE_DAYS[recurrence]);
   return normalizeTaskDates({
     ...structuredClone(task),
     id: '',

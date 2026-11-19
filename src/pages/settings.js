@@ -8,6 +8,7 @@ import { av } from '../ui/helpers.js';
 import { SHORTCUTS } from '../overlays/modals.js';
 import { archiveBody } from '../features/archive.js';
 import { LOCALE_OPTIONS, t, tHtml } from '../i18n/index.js';
+import { version } from '../../package.json';
 
 export const SET_NAV = [
   [
@@ -249,9 +250,9 @@ export function settingsBody(sec) {
       return (
         H(t('settings.aboutLead')) +
         `<div class="sblock" style="margin-top:0"><h2>Moss</h2>
-        ${srow(t('settings.version'), t('settings.localDesktopBuild'), '<span class="mono muted">1.0.0</span>')}
-        ${srow(t('settings.storage'), window.mossDesktop ? t('settings.desktopStorageDetail') : t('settings.browserStorageDetail'), `<span class="badge">${ic('database', 11)}${window.mossDesktop ? 'SQLite' : t('settings.browser')}</span>`)}
-        ${srow(t('settings.desktopShell'), window.mossDesktop ? t('settings.electronDetail') : t('settings.desktopShellDetail'), `<span class="muted">${window.mossDesktop ? 'Electron' : t('settings.web')}</span>`)}
+        ${srow(t('settings.version'), t('settings.localDesktopBuild'), `<span class="mono muted">${esc(version)}</span>`)}
+        ${srow(t('settings.storage'), window.mossDesktop ? t('settings.desktopStorageDetail') : t('settings.browserStorageDetail'), `<span class="badge">${ic('database', 11)}${window.mossDesktop ? t('settings.sqlite') : t('settings.browser')}</span>`)}
+        ${srow(t('settings.desktopShell'), window.mossDesktop ? t('settings.electronDetail') : t('settings.desktopShellDetail'), `<span class="muted">${window.mossDesktop ? t('settings.electron') : t('settings.web')}</span>`)}
         </div>
         <div class="alert info" style="margin-top:18px">${ic('info', 15)}<span>${t('settings.aboutInfo')}</span></div>`
       );

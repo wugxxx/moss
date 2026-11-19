@@ -1,3 +1,5 @@
+import type { TaskRecurrence } from './recurrence.js';
+
 export type EntityId = string;
 /** Calendar date in `YYYY-MM-DD` form. */
 export type IsoDate = `${number}-${number}-${number}`;
@@ -97,7 +99,7 @@ export interface Task {
   updated: number;
   order: number;
   fav: boolean;
-  recur: string | null;
+  recur: TaskRecurrence | null;
   completedAt?: number | null;
   prevStatus?: TaskStatus | null;
   archived?: boolean;

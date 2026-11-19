@@ -15,6 +15,7 @@ import type {
   TaskPriority,
   TaskStatus,
 } from './entities.js';
+import type { TaskRecurrence } from './recurrence.js';
 
 export interface CommandContext {
   workspaceId: string;
@@ -38,7 +39,7 @@ export interface TaskCreateInput {
   attachments?: Attachment[];
   deps?: EntityId[];
   desc?: string;
-  recur?: string | null;
+  recur?: TaskRecurrence | null;
   fav?: boolean;
   order?: number;
   estimate?: string | null;

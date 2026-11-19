@@ -2,8 +2,9 @@
 import { ago, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { D, S, task } from '../core/store.js';
-import { FT, empty, fileInfo, filePrev, fileType } from '../ui/helpers.js';
+import { FT, empty, fileInfo, filePrev, fileType, fsize } from '../ui/helpers.js';
 import { t as tr } from '../i18n/index.js';
+import { MAX_ATTACHMENT_BYTES } from '@moss/client';
 
 export function filesHtml(pid) {
   const u = S.ui;
@@ -60,7 +61,7 @@ export function filesHtml(pid) {
       <label class="btn btn-primary btn-sm" style="cursor:pointer">${ic('upload', 13)}${tr('files.upload')}<input type="file" multiple hidden data-in="uploadFiles" data-project="${esc(pid)}"></label>
     </div>
     <div class="page wide" style="padding-top:16px">
-      <label class="dropzone" data-dropzone="${esc(pid)}" style="margin-bottom:16px">${ic('upload-cloud', 18)}<span>${tr('files.dropzone')}</span><input type="file" multiple hidden data-in="uploadFiles" data-project="${esc(pid)}"></label>
+      <label class="dropzone" data-dropzone="${esc(pid)}" style="margin-bottom:16px">${ic('upload-cloud', 18)}<span>${tr('files.dropzone', { limit: fsize(MAX_ATTACHMENT_BYTES) })}</span><input type="file" multiple hidden data-in="uploadFiles" data-project="${esc(pid)}"></label>
       ${ups.length ? `<div class="col" style="gap:6px;margin-bottom:16px">${ups.map(x => `<div class="upl"><span class="ftype" style="--c:${fileInfo(fileType(x.name)).c}">${ic(fileInfo(fileType(x.name)).i, 14)}</span><div class="grow"><div class="row"><span class="trunc" style="font-weight:500">${esc(x.name)}</span><span class="sp"></span><span class="faint num" style="font-size:11.5px" id="upct-${x.id}">${x.pct}%</span></div><div class="prog" style="margin-top:6px"><i id="upbar-${x.id}" style="--p:${x.pct / 100}"></i></div></div></div>`).join('')}</div>` : ''}
       ${body}
     </div>`;

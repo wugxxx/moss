@@ -1,7 +1,7 @@
 /* ---------------- POPOVERS ---------------- */
 import { $, TODAY, addD, dOff, diffD, esc, fmtDate, iso, monthLong, parse, relDate, weekdayShort } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PRIOS, PSTAT, STATUSES } from '../core/constants.js';
+import { PRIOS, PSTAT, RECURRENCES, STATUSES } from '../core/constants.js';
 import { D, S, allTasks, labelColor, labelName, labels, me, pColor, proj, task, visibleProjects } from '../core/store.js';
 import { av, prIcon, stIcon } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
@@ -140,17 +140,11 @@ export function popHtml(p) {
       break;
     case 'recur':
       inner = popList(
-        [
-          ['Does not repeat', tr('popovers.doesNotRepeat')],
-          ['Daily', tr('popovers.daily')],
-          ['Weekly', tr('popovers.weekly')],
-          ['Every 2 weeks', tr('popovers.everyTwoWeeks')],
-          ['Monthly', tr('popovers.monthly')],
-        ].map(([id, name]) => ({
+        RECURRENCES.map(({ id, key }) => ({
           id,
-          name,
+          name: tr(key),
           html: ic('repeat', 14),
-          on: (t?.recur || 'Does not repeat') === id,
+          on: (t?.recur || '') === id,
         })),
       );
       break;

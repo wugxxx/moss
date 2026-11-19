@@ -31,6 +31,7 @@ import { paletteRunAt } from '../overlays/palette.js';
 import { closePop, openPop, tgt } from '../overlays/popovers.js';
 import { workspace } from '../core/workspace-client.js';
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_PREVIEW_BYTES } from '@moss/client';
+import { normalizeTaskRecurrence } from '@moss/contracts';
 import { t as tr } from '../i18n/index.js';
 
 export const A = {},
@@ -304,7 +305,7 @@ A.popPick = el => {
   }
   const field = { status: 'status', priority: 'priority', project: 'project', recur: 'recur', estimate: 'estimate', date: p.field }[p.type];
   if (!field) return;
-  if (field === 'recur' && v === 'Does not repeat') v = null;
+  if (field === 'recur') v = normalizeTaskRecurrence(v);
   if ((field === 'estimate' || field === 'due' || field === 'start') && !v) v = null;
   S.ui.pop = null;
   const patch = { [field]: v };
@@ -589,7 +590,7 @@ IN.formFiles = el => {
       continue;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      toast(tr('toast.fileTooLarge', { name: file.name }), { kind: 'err' });
+      toast(tr('toast.fileTooLarge', { name: file.name, limit: fsize(MAX_ATTACHMENT_BYTES) }), { kind: 'err' });
       continue;
     }
     S.ui.form.files.push({
@@ -1010,7 +1011,7 @@ export function handleFiles(files, ctx) {
       continue;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      toast(tr('toast.fileTooLarge', { name: file.name }), { kind: 'err' });
+      toast(tr('toast.fileTooLarge', { name: file.name, limit: fsize(MAX_ATTACHMENT_BYTES) }), { kind: 'err' });
       continue;
     }
     const up = {
