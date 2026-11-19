@@ -153,17 +153,22 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
    * Applies ordered remote changes and advances the pull cursor in the caller's
    * transaction. Remote payloads are validated structurally before any write.
    */
-  applySyncChanges(changes: readonly SyncChange[], cursor: number): void {
+  applySyncChanges(changes: readonly SyncChange[], cursor: number, alreadyAppliedSequences: readonly number[] = []): void {
     if (!Number.isSafeInteger(cursor) || cursor < 0) throw new Error('Invalid sync cursor');
     const at = iso(this.clock);
     const currentCursor = Number(
       (this.db.prepare('SELECT server_cursor FROM sync_state WHERE workspace_id = ?').get(this.workspaceId) as unknown as { server_cursor: number } | undefined)
         ?.server_cursor ?? 0,
     );
+    if (cursor < currentCursor) throw new Error('Sync cursor moved backwards');
+    const applied = new Set(alreadyAppliedSequences.filter(sequence => Number.isSafeInteger(sequence) && sequence > currentCursor));
     let previousSequence = currentCursor;
     for (const change of changes) {
       validateSyncChange(change);
       if (change.sequence <= previousSequence || change.sequence > cursor) throw new Error('Sync changes are out of order');
+      for (let sequence = previousSequence + 1; sequence < change.sequence; sequence += 1) {
+        if (!applied.has(sequence)) throw new Error(`Sync change sequence ${sequence} is missing`);
+      }
       previousSequence = change.sequence;
       if (change.type === 'delete') {
         if (change.entity === 'workspace') throw new Error('Remote workspace deletion is not supported');
@@ -176,6 +181,9 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
       } else {
         this.applyRemoteEntity(change.entity, change.id, change.value as Record<string, unknown>, change.revision, at);
       }
+    }
+    for (let sequence = previousSequence + 1; sequence <= cursor; sequence += 1) {
+      if (!applied.has(sequence)) throw new Error(`Sync change sequence ${sequence} is missing`);
     }
     this.db
       .prepare(
@@ -190,7 +198,7 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
     const row = this.db
       .prepare('SELECT result FROM processed_commands WHERE workspace_id = ? AND client_command_id = ?')
       .get(this.workspaceId, clientCommandId) as unknown as { result: string } | undefined;
-    return row ? (JSON.parse(row.result) as CommandResult) : null;
+    return row ? parseStoredJson<CommandResult>(row.result) : null;
   }
 
   findCommandReceipt(clientCommandId: string): CommandReceipt | null {
@@ -203,7 +211,9 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
           WHERE p.workspace_id = ? AND p.client_command_id = ?`,
       )
       .get(this.workspaceId, clientCommandId) as unknown as { result: string; revision: number } | undefined;
-    return row ? { result: JSON.parse(row.result) as CommandResult, revision: Number(row.revision) } : null;
+    if (!row) return null;
+    const result = parseStoredJson<CommandResult>(row.result);
+    return result ? { result, revision: Number(row.revision) } : null;
   }
 
   commit({ command, previous, snapshot, result }: WorkspaceCommitContext): void {
@@ -570,6 +580,14 @@ function validateSyncChange(change: SyncChange): void {
   if (typeof change.id !== 'string' || !change.id) throw new Error('Invalid sync entity id');
   if (!['workspace', 'member', 'project', 'task', 'comment', 'file', 'savedView'].includes(change.entity)) throw new Error('Invalid sync entity type');
   if (change.type === 'delete' && change.entity === 'workspace') throw new Error('Remote workspace deletion is not supported');
+}
+
+function parseStoredJson<T>(value: string): T | null {
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return null;
+  }
 }
 
 function remoteColumns(entity: Exclude<SyncEntityKind, 'workspace'>, value: Record<string, unknown>): Record<string, string | number | null> {

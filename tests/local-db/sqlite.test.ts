@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Task, WorkspaceSnapshot } from '@moss/contracts';
 import { commandContext, LocalWorkspaceClient } from '@moss/client';
@@ -9,6 +10,7 @@ import {
   importLegacySnapshot,
   listOutbox,
   migrate,
+  migrations,
   openDatabase,
   pendingCount,
   SqliteWorkspaceRepository,
@@ -283,6 +285,73 @@ describe('SQLite workspace store', () => {
 
     db.prepare("UPDATE schema_migrations SET checksum = 'tampered' WHERE version = 1").run();
     expect(() => migrate(db)).toThrow(/checksum mismatch/);
+    db.close();
+  });
+
+  it('adds relational foreign keys and clears legacy orphan references', () => {
+    const path = databasePath();
+    const legacy = new DatabaseSync(path, { enableForeignKeyConstraints: true });
+    legacy.exec('PRAGMA foreign_keys = ON');
+    for (const migration of migrations) {
+      if (migration.version <= 2) legacy.exec(migration.sql);
+    }
+    legacy.exec(`
+      CREATE TABLE schema_migrations (
+        version INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        applied_at TEXT NOT NULL,
+        checksum TEXT
+      ) STRICT;
+    `);
+    const at = '2026-11-19T00:00:00.000Z';
+    legacy.prepare('INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, NULL, ?)').run(1, 'initial_workspace', at);
+    legacy.prepare('INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, NULL, ?)').run(2, 'sync_scheduling', at);
+    legacy
+      .prepare(
+        `INSERT INTO workspaces (id, name, url, color, brand, me, data, created_at, updated_at, revision)
+         VALUES ('local', 'Workspace', NULL, NULL, 0, 'member-1', '{}', ?, ?, 0)`,
+      )
+      .run(at, at);
+    legacy
+      .prepare(
+        `INSERT INTO projects (id, workspace_id, data, rank, deleted_at, created_at, updated_at, revision)
+         VALUES ('project-1', 'local', '{}', 0, NULL, ?, ?, 1)`,
+      )
+      .run(at, at);
+    legacy
+      .prepare(
+        `INSERT INTO tasks (id, workspace_id, project_id, data, description_text, rank, deleted_at, created_at, updated_at, revision)
+         VALUES ('task-1', 'local', 'missing-project', '{}', '', 0, NULL, ?, ?, 1)`,
+      )
+      .run(at, at);
+    legacy
+      .prepare(
+        `INSERT INTO comments (id, workspace_id, task_id, data, deleted_at, created_at, updated_at, revision)
+         VALUES ('comment-1', 'local', 'missing-task', '{}', NULL, ?, ?, 1)`,
+      )
+      .run(at, at);
+    legacy.close();
+
+    const db = openDatabase({ path });
+    const task = db.prepare("SELECT project_id FROM tasks WHERE id = 'task-1'").get() as unknown as { project_id: string | null };
+    const comment = db.prepare("SELECT task_id FROM comments WHERE id = 'comment-1'").get() as unknown as { task_id: string | null };
+    expect(task.project_id).toBeNull();
+    expect(comment.task_id).toBeNull();
+
+    const taskKeys = db.prepare('PRAGMA foreign_key_list(tasks)').all() as unknown as Array<{ table: string }>;
+    const outboxKeys = db.prepare('PRAGMA foreign_key_list(sync_outbox)').all() as unknown as Array<{ table: string }>;
+    expect(taskKeys.map(row => row.table)).toEqual(expect.arrayContaining(['workspaces', 'projects']));
+    expect(outboxKeys.map(row => row.table)).toContain('workspaces');
+    expect(db.prepare('SELECT version FROM schema_migrations WHERE version = 3').get() as unknown as { version: number }).toMatchObject({ version: 3 });
+
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO tasks (id, workspace_id, project_id, data, description_text, rank, deleted_at, created_at, updated_at, revision)
+           VALUES ('task-2', 'local', 'missing-project', '{}', '', 0, NULL, ?, ?, 1)`,
+        )
+        .run(at, at),
+    ).toThrow(/FOREIGN KEY constraint failed/);
     db.close();
   });
 
