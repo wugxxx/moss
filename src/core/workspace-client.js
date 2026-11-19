@@ -34,9 +34,10 @@ export const workspace = {
 
   async executeBatchOrThrow(commands) {
     if (!this.client) throw new Error('Workspace client has not been initialized');
+    const actor = snapshotMe(this.client);
     const results = await this.client.executeBatch(
       commands.map(({ type, payload = {}, entityId = null }) => ({
-        ...commandContext('local', snapshotMe(this.client)),
+        ...commandContext('local', actor),
         type,
         ...(entityId ? { entityId } : {}),
         payload,

@@ -33,6 +33,8 @@ export interface DesktopAppBridge extends DesktopWorkspaceBridge {
 export class DesktopWorkspaceClient implements WorkspaceClient {
   private snapshotCache: WorkspaceSnapshot | null = null;
   private syncStatus: SyncStatus = { state: 'offline', pending: 0 };
+  private refreshToken = 0;
+  private disposed = false;
   private readonly listeners = new Set<(change: ChangeSet) => void>();
   private readonly statusListeners = new Set<(status: SyncStatus) => void>();
   private readonly changePendingListeners = new Set<() => void>();
@@ -41,9 +43,16 @@ export class DesktopWorkspaceClient implements WorkspaceClient {
   constructor(private readonly bridge: DesktopWorkspaceBridge) {}
 
   async initialize(): Promise<WorkspaceSnapshot> {
-    this.snapshotCache = await this.bridge.snapshot();
-    this.syncStatus = await this.bridge.getSyncStatus();
+    if (this.disposed) throw new Error('Desktop workspace client has been disposed');
+    if (this.snapshotCache) return this.snapshotCache;
+    const snapshot = await this.bridge.snapshot();
+    const syncStatus = await this.bridge.getSyncStatus();
+    if (this.disposed) throw new Error('Desktop workspace client has been disposed');
+    this.snapshotCache = snapshot;
+    this.syncStatus = syncStatus;
+    this.unsubscribe?.();
     this.unsubscribe = this.bridge.onChanged(status => {
+      if (this.disposed) return;
       this.syncStatus = status;
       this.notifyStatus(status);
       if (status.state === 'syncing') {
@@ -54,7 +63,7 @@ export class DesktopWorkspaceClient implements WorkspaceClient {
         .catch(error => console.warn('Failed to refresh workspace snapshot', error))
         .finally(() => this.notifyChangePending());
     });
-    return this.snapshotCache;
+    return snapshot;
   }
 
   async query(query: WorkspaceQuery): Promise<WorkspaceQueryResult> {
@@ -117,14 +126,19 @@ export class DesktopWorkspaceClient implements WorkspaceClient {
   }
 
   private async refresh(affected?: ChangeSet['affected'], revision = 0): Promise<void> {
+    const token = ++this.refreshToken;
     const [snapshot, syncStatus] = await Promise.all([this.bridge.snapshot(), this.bridge.getSyncStatus()]);
+    if (this.disposed || token !== this.refreshToken) return;
     this.syncStatus = syncStatus;
     this.notifyStatus(syncStatus);
     this.commitSnapshot(snapshot, affected, revision);
   }
 
   private async refreshSnapshot(affected?: ChangeSet['affected'], revision = 0): Promise<void> {
-    this.commitSnapshot(await this.bridge.snapshot(), affected, revision);
+    const token = ++this.refreshToken;
+    const snapshot = await this.bridge.snapshot();
+    if (this.disposed || token !== this.refreshToken) return;
+    this.commitSnapshot(snapshot, affected, revision);
   }
 
   private commitSnapshot(snapshot: WorkspaceSnapshot, affected?: ChangeSet['affected'], revision = 0): void {
@@ -136,7 +150,13 @@ export class DesktopWorkspaceClient implements WorkspaceClient {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.refreshToken += 1;
     this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    this.listeners.clear();
+    this.statusListeners.clear();
+    this.changePendingListeners.clear();
   }
 
   private notifyStatus(status: SyncStatus): void {
