@@ -250,6 +250,7 @@ svg.logo {
   transition: opacity var(--dur);
 }
 .sgroup:hover .sgroup-h .ibtn,
+.sgroup:focus-within .sgroup-h .ibtn,
 .sgroup-h .ibtn:focus-visible {
   opacity: 1;
 }

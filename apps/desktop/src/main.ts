@@ -249,7 +249,7 @@ async function ensureTrayPopover(): Promise<BrowserWindow> {
         if (trayPopover === popover) trayPopover = undefined;
       });
       popover.webContents.setWindowOpenHandler(({ url }) => {
-        if (url.startsWith('https://')) void shell.openExternal(url);
+        if (url.startsWith('https://')) void shell.openExternal(url).catch(error => console.warn('Failed to open external URL', error));
         return { action: 'deny' };
       });
       popover.webContents.on('will-navigate', (event, url) => {
@@ -577,7 +577,7 @@ async function createWindow(): Promise<BrowserWindow> {
   });
   window.webContents.on('will-attach-webview', event => event.preventDefault());
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) void shell.openExternal(url);
+    if (url.startsWith('https://')) void shell.openExternal(url).catch(error => console.warn('Failed to open external URL', error));
     return { action: 'deny' };
   });
   window.webContents.on('will-navigate', (event, url) => {
@@ -593,7 +593,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (app.isReady()) void showMainWindow();
+    if (app.isReady()) void showMainWindow().catch(error => console.warn('Failed to show Moss', error));
   });
 
   app
@@ -642,7 +642,7 @@ if (!app.requestSingleInstanceLock()) {
           .catch(error => console.warn('Startup sync failed', error));
       }
       app.on('activate', () => {
-        void showMainWindow();
+        void showMainWindow().catch(error => console.warn('Failed to show Moss', error));
       });
     })
     .catch(error => {
