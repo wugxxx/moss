@@ -26,9 +26,11 @@ export class BrowserWorkspaceClient implements WorkspaceClient {
 
   execute(command: WorkspaceCommand): Promise<CommandResult> {
     const result = this.memory.execute(command);
-    void result.then(response => {
-      if (response.ok) this.persist(this.memory.snapshot());
-    });
+    void result
+      .then(response => {
+        if (response.ok) this.persist(this.memory.snapshot());
+      })
+      .catch(error => console.warn('Failed to persist workspace snapshot', error));
     return result;
   }
 

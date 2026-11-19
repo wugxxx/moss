@@ -164,9 +164,11 @@ document.addEventListener('drop', e => {
     } else order = colTs.length ? colTs[colTs.length - 1].order + 1 : t.order;
     const moved = t.status !== d.col;
     fxSet({ moved: t.id });
-    void runCommand('task.move', { order, ...(moved ? { status: d.col } : {}) }, t.id).then(result => {
-      if (result && moved) toast(tr('toast.movedTaskToStatus', { title: t.title, status: statusMeta(d.col).name }), { ms: 2200 });
-    });
+    void runCommand('task.move', { order, ...(moved ? { status: d.col } : {}) }, t.id)
+      .then(result => {
+        if (result && moved) toast(tr('toast.movedTaskToStatus', { title: t.title, status: statusMeta(d.col).name }), { ms: 2200 });
+      })
+      .catch(error => console.warn('Failed to move task card', error));
   } else if (d.type === 'row' && d.target) {
     const t = task(d.id),
       tg = task(d.target);
@@ -192,15 +194,19 @@ document.addEventListener('drop', e => {
       v.sort = { f: 'manual', dir: 1 };
       switched = true;
     }
-    void runCommand('task.move', { order, ...patch }, t.id).then(result => {
-      if (result && switched) toast(tr('toast.sortedManually'), { kind: 'info', ms: 2200 });
-    });
+    void runCommand('task.move', { order, ...patch }, t.id)
+      .then(result => {
+        if (result && switched) toast(tr('toast.sortedManually'), { kind: 'info', ms: 2200 });
+      })
+      .catch(error => console.warn('Failed to move task row', error));
   } else if (d.type === 'event' && d.day) {
     const event = D().events.find(item => item.id === d.id);
     if (!event || event.date === d.day) return;
-    void runCommand('event.patch', { patch: { date: d.day } }, event.id).then(result => {
-      if (result) toast(tr('toast.rescheduledEvent', { title: event.title, date: fmtDate(d.day) }), { ms: 2200 });
-    });
+    void runCommand('event.patch', { patch: { date: d.day } }, event.id)
+      .then(result => {
+        if (result) toast(tr('toast.rescheduledEvent', { title: event.title, date: fmtDate(d.day) }), { ms: 2200 });
+      })
+      .catch(error => console.warn('Failed to reschedule event', error));
   } else if (d.type === 'cal' && d.day) {
     const t = task(d.id);
     if (!t) return;
@@ -212,7 +218,7 @@ document.addEventListener('drop', e => {
   } else if (d.type === 'proj' && d.before && d.before !== d.id) {
     const o = D().projOrder.filter(x => x !== d.id);
     o.splice(o.indexOf(d.before), 0, d.id);
-    void runCommand('project.reorder', { orderedIds: o });
+    void runCommand('project.reorder', { orderedIds: o }).catch(error => console.warn('Failed to reorder projects', error));
   }
 });
 

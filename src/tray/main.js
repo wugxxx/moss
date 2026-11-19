@@ -11,6 +11,7 @@ let failed = false;
 let currentDay = '';
 let requestedHeight = 0;
 let refreshToken = 0;
+let actionError = '';
 const pendingCompletions = new Set();
 let undoState = null;
 let undoTimer;
@@ -110,7 +111,7 @@ function render() {
       <button class="icon-btn" type="button" data-app aria-label="${esc(t('tray.open'))}" title="${esc(t('tray.open'))}">${openIcon}</button>
     </div>
   </header>
-  <div class="scroll"><div class="scroll-body">${sections.length ? sections.join('') : `<div class="empty">${esc(t('tray.empty'))}</div>`}</div></div>
+  <div class="scroll"><div class="scroll-body">${actionError ? `<div class="action-error" role="alert">${esc(actionError)}</div>` : ''}${sections.length ? sections.join('') : `<div class="empty">${esc(t('tray.empty'))}</div>`}</div></div>
   ${
     undoState
       ? `<div class="undo" role="status"><span class="undo-title">${t('tray.completedTask', { title: undoState.title })}</span><button type="button" data-undo="${esc(undoState.id)}">${esc(t('common.undo'))}</button></div>`
@@ -148,6 +149,7 @@ async function refresh() {
     if (token !== refreshToken) return;
     snapshot = next;
     failed = false;
+    actionError = '';
   } catch (error) {
     if (token !== refreshToken) return;
     console.warn('Failed to load tray tasks', error);
@@ -178,6 +180,8 @@ async function complete(taskId, button) {
     } else row?.classList.remove('is-completing');
   } catch (error) {
     console.warn('Failed to complete a tray task', error);
+    actionError = t('tray.actionFailed');
+    render();
     row?.classList.remove('is-completing');
   } finally {
     pendingCompletions.delete(taskId);
@@ -197,6 +201,8 @@ async function undo(taskId, button) {
     }
   } catch (error) {
     console.warn('Failed to undo a tray task', error);
+    actionError = t('tray.actionFailed');
+    render();
   } finally {
     if (button.isConnected) button.disabled = false;
   }

@@ -128,6 +128,7 @@ export default {
     open: '在 Moss 中打开',
     empty: '今天没有待办',
     unavailable: '暂时无法读取任务',
+    actionFailed: '任务更新失败，请重试。',
   },
   vocab: {
     status: {

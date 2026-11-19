@@ -128,6 +128,17 @@ button {
   border-top: 1px solid var(--divider);
 }
 
+.action-error {
+  margin: 6px 8px 2px;
+  padding: 7px 9px;
+  color: var(--red);
+  background: var(--red-soft);
+  border: 1px solid color-mix(in srgb, var(--red) 24%, transparent);
+  border-radius: 7px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
 .group-head {
   display: flex;
   align-items: baseline;
