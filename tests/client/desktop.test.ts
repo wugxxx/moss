@@ -149,4 +149,28 @@ describe('DesktopWorkspaceClient', () => {
     expect(client.snapshot().tasks[0]?.title).toBe('Pulled from sync');
     client.dispose();
   });
+
+  it('keeps the newest snapshot when refreshes resolve out of order', async () => {
+    const fake = bridge();
+    const client = new DesktopWorkspaceClient(fake.bridge);
+    await client.initialize();
+    const pending: Array<(snapshot: WorkspaceSnapshot) => void> = [];
+    fake.bridge.snapshot = () => new Promise(resolve => pending.push(resolve));
+
+    const first = client.sync();
+    const second = client.sync();
+    while (pending.length < 2) await new Promise(resolve => setTimeout(resolve, 0));
+
+    const newer = snapshotFixture();
+    newer.tasks[0]!.title = 'Newer snapshot';
+    const older = snapshotFixture();
+    older.tasks[0]!.title = 'Older snapshot';
+    pending[1]!(newer);
+    await second;
+    pending[0]!(older);
+    await first;
+
+    expect(client.snapshot().tasks[0]?.title).toBe('Newer snapshot');
+    client.dispose();
+  });
 });

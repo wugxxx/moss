@@ -10,6 +10,7 @@ let snapshot = null;
 let failed = false;
 let currentDay = '';
 let requestedHeight = 0;
+let refreshToken = 0;
 const pendingCompletions = new Set();
 let undoState = null;
 let undoTimer;
@@ -136,15 +137,19 @@ function resize() {
 }
 
 async function refresh() {
+  const token = ++refreshToken;
   if (!window.mossDesktop) {
     failed = true;
     render();
     return;
   }
   try {
-    snapshot = await window.mossDesktop.snapshot();
+    const next = await window.mossDesktop.snapshot();
+    if (token !== refreshToken) return;
+    snapshot = next;
     failed = false;
   } catch (error) {
+    if (token !== refreshToken) return;
     console.warn('Failed to load tray tasks', error);
     failed = true;
   }
