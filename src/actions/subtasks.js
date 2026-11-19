@@ -21,12 +21,12 @@ A.closeSub = () => {
   S.ui.subOpen = null;
   render();
 };
-export const _rmSub = A.rmSub;
+const removeSub = A.rmSub;
 A.rmSub = el => {
   if (S.ui.subOpen?.sid === el.dataset.sid) {
     S.ui.subOpen = null;
   }
-  _rmSub(el);
+  removeSub(el);
 };
 A.subNav = el => {
   const t = task(el.dataset.id);

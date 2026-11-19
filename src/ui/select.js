@@ -21,7 +21,6 @@ export function enhanceSelects(root = document) {
       'aria-label',
       sel.getAttribute('aria-label') || (sel.id && document.querySelector(`label[for="${CSS.escape(sel.id)}"]`)?.textContent) || t('common.choose'),
     );
-    if (sel.id) btn.dataset.for = sel.id;
     const sync = () => {
       btn.innerHTML = `<span class="trunc">${esc(sel.options[sel.selectedIndex]?.text || '')}</span>`;
     };

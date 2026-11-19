@@ -87,7 +87,7 @@ export async function initWorkspaceClient() {
   persistWorkspace();
   void workspace.cleanupAttachments().catch(error => console.warn('Attachment cleanup failed', error));
 }
-export let _saveT;
+let _saveT;
 export function save() {
   clearTimeout(_saveT);
   _saveT = setTimeout(() => {

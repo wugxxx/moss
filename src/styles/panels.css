@@ -341,11 +341,11 @@
 .nrow + .nrow {
   border-top: 1px solid var(--divider);
 }
-.nrow.unread {
-  background: color-mix(in srgb, var(--accent) 3.5%, transparent);
-}
 .nrow:hover {
   background: var(--surface-2);
+}
+.nrow.unread {
+  background: color-mix(in srgb, var(--accent) 3.5%, transparent);
 }
 /* Inbox list works as a secondary sidebar: no visible scrollbar (it narrowed the rows), and the
    tab labels start on the gutter with tighter spacing so all five categories fit without clipping. */
