@@ -128,6 +128,7 @@ export default {
     open: 'Open in Moss',
     empty: 'Nothing due today',
     unavailable: 'Tasks are unavailable',
+    actionFailed: 'Could not update the task. Try again.',
   },
   vocab: {
     status: {

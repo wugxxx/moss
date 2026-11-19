@@ -162,7 +162,7 @@ async function boot() {
 
 void boot();
 
-// Local diagnostics for development and the packaged desktop renderer.
-if (import.meta.env.DEV || window.mossDesktop) {
+// Local diagnostics for development only; packaged builds must not expose workspace internals.
+if (import.meta.env.DEV) {
   window.__moss = { S, D, A, go, render, workspace };
 }
