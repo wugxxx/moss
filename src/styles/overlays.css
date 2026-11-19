@@ -639,7 +639,7 @@
 }
 /* Filter builder uses the same insets as every other menu: 4px popover padding + 8px item padding. */
 .fbuild {
-  min-width: 440px;
+  width: min(440px, calc(100vw - 24px));
 }
 .fb-h {
   display: flex;

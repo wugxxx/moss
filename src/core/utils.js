@@ -151,10 +151,3 @@ export function ago(ts) {
   if (d < 7) return t('time.daysAgo', { count: d });
   return fmtDate(iso(new Date(value)));
 }
-export function dayBucket(ts) {
-  const n = diffD(new Date(ts), TODAY);
-  if (n === 0) return t('time.today');
-  if (n === -1) return t('time.yesterday');
-  if (n > -7) return t('time.thisWeek');
-  return t('time.earlier');
-}

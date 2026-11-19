@@ -70,10 +70,6 @@ export function tHtml(key, params = {}, fallback = null) {
   return format(key, params, fallback, false);
 }
 
-export function localeTag() {
-  return locale;
-}
-
 export function localeLabel(value = locale) {
   return LOCALES[normalizeLocale(value)].label;
 }
