@@ -19,7 +19,7 @@ export function openPop(el, extra = {}) {
     type: d.pop,
     id: d.id,
     key: d.key,
-    i: d.i != null ? +d.i : undefined,
+    i: d.i === null || d.i === undefined ? undefined : Number(d.i),
     field: d.field,
     date: d.date,
     x: r.left,
@@ -52,7 +52,7 @@ export function placePop() {
   let x = p.x,
     y = p.y;
   if (x + w > innerWidth - 8) x = Math.max(8, (p.right ? p.x : p.x + (p.w || 0)) - w);
-  if (y + h > innerHeight - 8) y = Math.max(8, (p.top != null ? p.top - 4 : p.y) - h);
+  if (y + h > innerHeight - 8) y = Math.max(8, (p.top === null || p.top === undefined ? p.y : p.top - 4) - h);
   el.style.left = x + 'px';
   el.style.top = y + 'px';
 }
@@ -92,7 +92,11 @@ export function miniCal(p, val) {
         const ds = iso(d);
         const on = ds === val;
         const today = diffD(d, TODAY) === 0;
-        return `<button data-a="popPick" data-v="${ds}" style="height:30px;border-radius:6px;font-size:12px;${on ? 'background:var(--accent);color:var(--on-accent);font-weight:600' : today ? 'color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent-line)' : d.getMonth() !== m.getMonth() ? 'color:var(--text-3)' : ''}" onmouseover="if(!this.style.background)this.style.background='var(--surface-2)'" onmouseout="if(this.style.background==='var(--surface-2)')this.style.background=''" aria-label="${fmtDate(ds, true)}" class="num">${d.getDate()}</button>`;
+        let stateClass = '';
+        if (on) stateClass = 'on';
+        else if (today) stateClass = 'today';
+        else if (d.getMonth() !== m.getMonth()) stateClass = 'outside';
+        return `<button data-a="popPick" data-v="${ds}" class="mcal-cell num ${stateClass}" aria-label="${fmtDate(ds, true)}">${d.getDate()}</button>`;
       })
       .join('')}</div></div>`;
 }
@@ -221,10 +225,10 @@ export function popHtml(p) {
         ]
           .map(
             ([k, n]) =>
-              `<button class="mi" data-a="setSort" data-key="${p.key}" data-v="${k}">${n}${v.sort.f === k ? `<span class="ck">${ic('check', 14)}</span>` : ''}</button>`,
+              `<button class="mi" data-a="setSort" data-key="${esc(p.key)}" data-v="${k}">${n}${v.sort.f === k ? `<span class="ck">${ic('check', 14)}</span>` : ''}</button>`,
           )
           .join('') +
-        `<div class="msep"></div><div style="padding:4px 6px"><div class="seg" style="width:100%"><button class="${v.sort.dir > 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${p.key}" data-v="1">${ic('arrow-up', 12)}${tr('view.ascending')}</button><button class="${v.sort.dir < 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${p.key}" data-v="-1">${ic('arrow-down', 12)}${tr('view.descending')}</button></div></div>`;
+        `<div class="msep"></div><div style="padding:4px 6px"><div class="seg" style="width:100%"><button class="${v.sort.dir > 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${esc(p.key)}" data-v="1">${ic('arrow-up', 12)}${tr('view.ascending')}</button><button class="${v.sort.dir < 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${esc(p.key)}" data-v="-1">${ic('arrow-down', 12)}${tr('view.descending')}</button></div></div>`;
       style = 'width:240px';
       break;
     }
@@ -241,7 +245,7 @@ export function popHtml(p) {
         ]
           .map(
             ([k, n, i]) =>
-              `<button class="mi" data-a="setGroup" data-key="${p.key}" data-v="${k}">${ic(i, 15)}${n}${v.group === k ? `<span class="ck">${ic('check', 14)}</span>` : ''}</button>`,
+              `<button class="mi" data-a="setGroup" data-key="${esc(p.key)}" data-v="${k}">${ic(i, 15)}${n}${v.group === k ? `<span class="ck">${ic('check', 14)}</span>` : ''}</button>`,
           )
           .join('');
       break;
@@ -253,10 +257,10 @@ export function popHtml(p) {
         TCOLS.filter(c => c[0] !== 'title')
           .map(
             c =>
-              `<label class="mi" style="cursor:pointer"><input type="checkbox" class="check" data-a="toggleCol2" data-key="${p.key}" data-v="${c[0]}" ${v.hidden.includes(c[0]) ? '' : 'checked'}>${colName(c[0])}</label>`,
+              `<label class="mi" style="cursor:pointer"><input type="checkbox" class="check" data-a="toggleCol2" data-key="${esc(p.key)}" data-v="${c[0]}" ${v.hidden.includes(c[0]) ? '' : 'checked'}>${colName(c[0])}</label>`,
           )
           .join('') +
-        `<div class="msep"></div><button class="mi" data-a="resetCols" data-key="${p.key}">${ic('rotate-ccw', 14)}${tr('view.resetWidths')}</button>`;
+        `<div class="msep"></div><button class="mi" data-a="resetCols" data-key="${esc(p.key)}">${ic('rotate-ccw', 14)}${tr('view.resetWidths')}</button>`;
       break;
     }
     case 'filter':
@@ -274,7 +278,7 @@ export function popHtml(p) {
           .opts()
           .map(
             o =>
-              `<label class="mi" style="cursor:pointer"><input type="checkbox" class="check" data-a="fToggleVal" data-key="${p.key}" data-i="${p.i}" data-v="${o.id}" ${f.v.includes(o.id) ? 'checked' : ''}>${o.html || ''}${esc(o.name)}</label>`,
+              `<label class="mi" style="cursor:pointer"><input type="checkbox" class="check" data-a="fToggleVal" data-key="${esc(p.key)}" data-i="${p.i}" data-v="${esc(o.id)}" ${f.v.includes(o.id) ? 'checked' : ''}>${o.html || ''}${esc(o.name)}</label>`,
           )
           .join('');
       break;
@@ -288,13 +292,13 @@ export function popHtml(p) {
         evs
           .map(
             e =>
-              `<button class="mi" data-a="go" data-r="project" data-id="${e.project}" data-tab="calendar">${ic('clock', 14)}${esc(e.title)}<span class="r">${e.time}</span></button>`,
+              `<button class="mi" data-a="go" data-r="project" data-id="${esc(e.project)}" data-tab="calendar">${ic('clock', 14)}${esc(e.title)}<span class="r">${esc(e.time)}</span></button>`,
           )
           .join('') +
         ts
           .map(
             x =>
-              `<button class="mi" data-a="openTask" data-id="${x.id}">${stIcon(x.status)}<span class="trunc">${esc(x.title)}</span><span class="r">${relDate(x.due)}</span></button>`,
+              `<button class="mi" data-a="openTask" data-id="${esc(x.id)}">${stIcon(x.status)}<span class="trunc">${esc(x.title)}</span><span class="r">${relDate(x.due)}</span></button>`,
           )
           .join('');
       style = 'width:280px';
@@ -331,18 +335,21 @@ export function filterBuilder(p) {
       const names = f.v.map(id => opts.find(o => o.id === id)?.name || id);
       const open = p.edit === i;
       return `<div class="frow"><span class="conj">${i ? tr('view.and') : tr('view.where')}</span>
-      <select class="select" data-in="fField" data-key="${p.key}" data-i="${i}" aria-label="${tr('view.field')}">${Object.entries(FIELDS)
+      <select class="select" data-in="fField" data-key="${esc(p.key)}" data-i="${i}" aria-label="${tr('view.field')}">${Object.entries(FIELDS)
         .map(([k, x]) => `<option value="${k}" ${f.f === k ? 'selected' : ''}>${x.name}</option>`)
         .join('')}</select>
-      <select class="select" data-in="fOp" data-key="${p.key}" data-i="${i}" aria-label="${tr('view.operator')}"><option value="is" ${f.op === 'is' ? 'selected' : ''}>${tr('view.is')}</option><option value="not" ${f.op === 'not' ? 'selected' : ''}>${tr('view.isNot')}</option></select>
+      <select class="select" data-in="fOp" data-key="${esc(p.key)}" data-i="${i}" aria-label="${tr('view.operator')}"><option value="is" ${f.op === 'is' ? 'selected' : ''}>${tr('view.is')}</option><option value="not" ${f.op === 'not' ? 'selected' : ''}>${tr('view.isNot')}</option></select>
       <button class="valbtn" data-a="fEdit" data-i="${i}" aria-expanded="${open}"><span class="trunc grow">${names.length ? esc(names.join(', ')) : `<span class="faint">${tr('popovers.select')}</span>`}</span>${ic('chevron-down', 12)}</button>
-      <button class="ibtn ibtn-xs" data-a="rmFilter" data-key="${p.key}" data-i="${i}" aria-label="${tr('view.removeFilter')}">${ic('trash-2', 13)}</button></div>
-      ${open ? `<div style="margin-left:50px;border:1px solid var(--border);border-radius:var(--r);padding:4px;max-height:200px;overflow:auto">${opts.map(o => `<label class="mi" style="cursor:pointer;min-height:28px"><input type="checkbox" class="check" data-a="fToggleVal" data-key="${p.key}" data-i="${i}" data-v="${o.id}" ${f.v.includes(o.id) ? 'checked' : ''}>${o.html || ''}${esc(o.name)}</label>`).join('')}</div>` : ''}`;
+      <button class="ibtn ibtn-xs" data-a="rmFilter" data-key="${esc(p.key)}" data-i="${i}" aria-label="${tr('view.removeFilter')}">${ic('trash-2', 13)}</button></div>
+      ${open ? `<div style="margin-left:50px;border:1px solid var(--border);border-radius:var(--r);padding:4px;max-height:200px;overflow:auto">${opts.map(o => `<label class="mi" style="cursor:pointer;min-height:28px"><input type="checkbox" class="check" data-a="fToggleVal" data-key="${esc(p.key)}" data-i="${i}" data-v="${esc(o.id)}" ${f.v.includes(o.id) ? 'checked' : ''}>${o.html || ''}${esc(o.name)}</label>`).join('')}</div>` : ''}`;
     })
     .join('');
-  return `<div class="mh fb-h">${tr('popovers.filterBy')}${v.filters.length ? `<button class="btn btn-sm btn-ghost" data-a="clearFilters" data-key="${p.key}">${tr('view.clearAll')}</button>` : ''}</div>
+  return `<div class="mh fb-h">${tr('popovers.filterBy')}${v.filters.length ? `<button class="btn btn-sm btn-ghost" data-a="clearFilters" data-key="${esc(p.key)}">${tr('view.clearAll')}</button>` : ''}</div>
     ${rows ? `<div class="fb-rows">${rows}</div>` : `<p class="fb-empty">${tr('popovers.noFilters')}</p>`}
     <div class="msep"></div><div class="fb-add"><span class="faint">${tr('popovers.addFilter')}</span>${Object.entries(FIELDS)
-      .map(([k, x]) => `<button class="badge" style="cursor:pointer" data-a="addFilter" data-key="${p.key}" data-f="${k}">${ic(x.icon, 11)}${x.name}</button>`)
+      .map(
+        ([k, x]) =>
+          `<button class="badge" style="cursor:pointer" data-a="addFilter" data-key="${esc(p.key)}" data-f="${k}">${ic(x.icon, 11)}${x.name}</button>`,
+      )
       .join('')}</div>`;
 }

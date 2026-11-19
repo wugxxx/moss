@@ -538,6 +538,27 @@
 .pop.enter {
   animation: popIn 0.16s var(--ease) both;
 }
+.mcal-cell {
+  height: 30px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.mcal-cell:hover {
+  background: var(--surface-2);
+}
+.mcal-cell.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.mcal-cell.today {
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.mcal-cell.outside {
+  color: var(--text-3);
+}
 .pop .pin {
   padding: 4px 4px 6px;
   border-bottom: 1px solid var(--divider);

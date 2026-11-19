@@ -46,11 +46,15 @@ export const lbl = id => {
 };
 export const pIcon = (p, cls = '', s = 15) => `<span class="picon ${cls}" style="--c:${pColor(p)}">${ic(p.icon, s)}</span>`;
 export const pStatus = s => `<span class="pstatus" style="--c:${PSTAT[s].c}"><i></i>${PSTAT[s].name}</span>`;
-export function dueHtml(t, withIcon = true) {
-  if (!t.due) return '';
-  const n = diffD(parse(t.due), TODAY);
-  const cls = t.status === 'done' ? '' : n < 0 ? 'over' : n <= 1 ? 'soon' : '';
-  return `<span class="due ${cls}">${withIcon ? ic('calendar', 12) : ''}${relDate(t.due)}</span>`;
+export function dueHtml(taskRecord, withIcon = true) {
+  if (!taskRecord.due) return '';
+  const n = diffD(parse(taskRecord.due), TODAY);
+  let cls = '';
+  if (taskRecord.status !== 'done') {
+    if (n < 0) cls = 'over';
+    else if (n <= 1) cls = 'soon';
+  }
+  return `<span class="due ${cls}">${withIcon ? ic('calendar', 12) : ''}${relDate(taskRecord.due)}</span>`;
 }
 export function progBar(v, cls = '') {
   return `<span class="prog ${cls}" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="--p:${v / 100}"></i></span>`;
@@ -139,15 +143,15 @@ export function fsize(b) {
   return (b / 1048576).toFixed(1) + ' MB';
 }
 export function filePrev(f) {
-  const t = FT[f.type] || FT.other;
+  const typeInfo = FT[f.type] || FT.other;
   let art;
   if (f.type === 'img')
-    art = `<div class="art" style="padding:0;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,${t.c} 35%,var(--surface)),color-mix(in srgb,${t.c} 10%,var(--surface)))"><svg viewBox="0 0 100 60" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M0 60 L30 28 L52 46 L70 32 L100 58 L100 60Z" fill="color-mix(in srgb,${t.c} 45%,var(--surface))"/><circle cx="76" cy="16" r="7" fill="color-mix(in srgb,${t.c} 30%,var(--surface))"/></svg></div>`;
+    art = `<div class="art" style="padding:0;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,${typeInfo.c} 35%,var(--surface)),color-mix(in srgb,${typeInfo.c} 10%,var(--surface)))"><svg viewBox="0 0 100 60" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M0 60 L30 28 L52 46 L70 32 L100 58 L100 60Z" fill="color-mix(in srgb,${typeInfo.c} 45%,var(--surface))"/><circle cx="76" cy="16" r="7" fill="color-mix(in srgb,${typeInfo.c} 30%,var(--surface))"/></svg></div>`;
   else if (f.type === 'sheet') art = `<div class="art" style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px">${'<i></i>'.repeat(20)}</div>`;
   else if (f.type === 'fig')
-    art = `<div class="art" style="flex-direction:row;gap:6px"><div style="flex:1;display:flex;flex-direction:column;gap:5px"><i class="h"></i><i></i><i style="width:70%"></i><i style="height:18px;background:color-mix(in srgb,${t.c} 20%,var(--surface))"></i></div><div style="width:34%;border-radius:3px;background:color-mix(in srgb,${t.c} 14%,var(--surface))"></div></div>`;
-  else if (f.type === 'zip') art = `<div style="color:${t.c}">${ic('folder-archive', 30)}</div>`;
+    art = `<div class="art" style="flex-direction:row;gap:6px"><div style="flex:1;display:flex;flex-direction:column;gap:5px"><i class="h"></i><i></i><i style="width:70%"></i><i style="height:18px;background:color-mix(in srgb,${typeInfo.c} 20%,var(--surface))"></i></div><div style="width:34%;border-radius:3px;background:color-mix(in srgb,${typeInfo.c} 14%,var(--surface))"></div></div>`;
+  else if (f.type === 'zip') art = `<div style="color:${typeInfo.c}">${ic('folder-archive', 30)}</div>`;
   else art = `<div class="art"><i class="h"></i><i></i><i></i><i style="width:80%"></i><i></i><i style="width:60%"></i></div>`;
   const ext = (f.name.split('.').pop() || '').slice(0, 4);
-  return `<div class="fprev">${art}<span class="ext" style="--c:${t.c}">${esc(ext)}</span></div>`;
+  return `<div class="fprev">${art}<span class="ext" style="--c:${typeInfo.c}">${esc(ext)}</span></div>`;
 }

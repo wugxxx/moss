@@ -7,7 +7,7 @@ import { t } from '../i18n/index.js';
 
 export function pageFavorites() {
   const ps = visibleProjects().filter(p => p.fav);
-  const ts = allTasks().filter(t => t.fav);
+  const ts = allTasks().filter(item => item.fav);
   return `<div class="page wide">
     <div class="ph"><div><p>${t('favorites.lead')}</p></div></div>
     ${

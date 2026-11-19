@@ -1,7 +1,6 @@
 /* =====================================================================
    ACTIONS · ARCHIVE: restore and purge
    ===================================================================== */
-import { esc } from '../core/utils.js';
 import { task } from '../core/store.js';
 import { toast } from '../ui/toast.js';
 import { workspace } from '../core/workspace-client.js';
@@ -18,7 +17,7 @@ A.purgeTask = el => {
   const t = task(el.dataset.id);
   confirmDlg({
     title: tr('toast.permanentlyDeleteTaskQuestion'),
-    body: tr('toast.permanentlyDeleteTaskBody', { title: esc(t.title) }),
+    body: tr('toast.permanentlyDeleteTaskBody', { title: t.title }),
     ok: tr('archive.deletePermanently'),
     danger: true,
     run: () => {

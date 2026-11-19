@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@moss/application": "*",
-    "@moss/contracts": "*",
-    "@moss/sync-core": "*"
+    "@moss/application": "0.1.0",
+    "@moss/contracts": "0.1.0",
+    "@moss/sync-core": "0.1.0"
   }
 }

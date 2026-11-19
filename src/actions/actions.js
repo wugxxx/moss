@@ -1,7 +1,7 @@
 /* =====================================================================
    ACTIONS · INPUT HANDLERS · DRAG & DROP · KEYBOARD · INIT
    ===================================================================== */
-import { $, $$, TODAY, addD, dOff, esc, iso, parse, uid } from '../core/utils.js';
+import { $, $$, TODAY, addD, dOff, esc, iso, parse, sanitizeHtml, uid } from '../core/utils.js';
 import { PR, PSTAT } from '../core/constants.js';
 import { seed } from '../data/seed.js';
 import {
@@ -191,23 +191,18 @@ A.goTasks = el => {
   const f = el.dataset.f;
   const v = viewOf('tasks');
   v.mode = 'list';
-  v.filters =
-    f === 'open'
-      ? [{ f: 'status', op: 'not', v: ['done'] }]
-      : f === 'done'
-        ? [
-            { f: 'status', op: 'is', v: ['done'] },
-            { f: 'updated', op: 'is', v: ['7'] },
-          ]
-        : f === 'overdue'
-          ? [{ f: 'due', op: 'is', v: ['overdue'] }]
-          : f === 'today'
-            ? [{ f: 'due', op: 'is', v: ['today'] }]
-            : f === 'week'
-              ? [{ f: 'due', op: 'is', v: ['week'] }]
-              : f === 'start'
-                ? [{ f: 'start', op: 'is', v: ['today'] }]
-                : [];
+  const filters = {
+    open: [{ f: 'status', op: 'not', v: ['done'] }],
+    done: [
+      { f: 'status', op: 'is', v: ['done'] },
+      { f: 'updated', op: 'is', v: ['7'] },
+    ],
+    overdue: [{ f: 'due', op: 'is', v: ['overdue'] }],
+    today: [{ f: 'due', op: 'is', v: ['today'] }],
+    week: [{ f: 'due', op: 'is', v: ['week'] }],
+    start: [{ f: 'start', op: 'is', v: ['today'] }],
+  };
+  v.filters = Object.hasOwn(filters, f) ? filters[f] : [];
   go('tasks');
 };
 A.goFilteredList = el => {
@@ -240,7 +235,8 @@ A.setPref = el => {
 A.pop = el => {
   const d = el.dataset;
   const p = S.ui.pop;
-  if (p && p.type === d.pop && p.id === d.id && p.key === d.key && p.i == (d.i != null ? +d.i : undefined) && p.field === d.field) {
+  const index = d.i === null || d.i === undefined ? undefined : Number(d.i);
+  if (p && p.type === d.pop && p.id === d.id && p.key === d.key && p.i === index && p.field === d.field) {
     closePop();
     return;
   }
@@ -318,8 +314,8 @@ A.popToggleLabel = el => {
   const p = S.ui.pop;
   const t = tgt(p);
   const v = el.dataset.v;
-  const labels = t.labels.includes(v) ? t.labels.filter(x => x !== v) : [...t.labels, v];
-  updateTask(p.id, { labels });
+  const nextLabels = t.labels.includes(v) ? t.labels.filter(x => x !== v) : [...t.labels, v];
+  updateTask(p.id, { labels: nextLabels });
 };
 A.popToggleDep = el => {
   const p = S.ui.pop;
@@ -397,9 +393,10 @@ A.toggleDone = el => {
   const t = task(el.dataset.id);
   if (!t) return;
   const wasDone = t.status === 'done';
+  const restoreStatus = t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo';
   S.ui.pop = null;
   if (!wasDone) fxSet({ done: t.id });
-  updateTask(t.id, { status: wasDone ? (t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo') : 'done' });
+  updateTask(t.id, { status: wasDone ? restoreStatus : 'done' });
   if (!wasDone)
     toast(tr('toast.completed', { title: t.title }), { action: tr('common.undo'), onAction: () => updateTask(t.id, { status: t.prevStatus || 'todo' }) });
 };
@@ -953,12 +950,12 @@ A.toggleFileImagePreview = async el => {
     }
     if (!host.dataset.previewHtml) host.dataset.previewHtml = host.innerHTML;
     const bytes = await workspace.attachments.read(el.dataset.key);
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    const blob = new Blob([copy], { type: el.dataset.type || undefined });
+    const bytesCopy = new Uint8Array(bytes.byteLength);
+    bytesCopy.set(bytes);
+    const blob = new Blob([bytesCopy], { type: el.dataset.type || undefined });
     const url = URL.createObjectURL(blob);
     host.dataset.objectUrl = url;
-    host.innerHTML = `<img src="${url}" alt="${esc(tr('modals.previewOf', { name: el.closest('.modal')?.querySelector('h2')?.textContent || tr('common.attachments') }))}" style="display:block;width:100%;max-height:56vh;object-fit:contain;background:var(--sunken)">`;
+    host.innerHTML = `<img src="${url}" alt="${tr('modals.previewOf', { name: el.closest('.modal')?.querySelector('h2')?.textContent || tr('common.attachments') })}" style="display:block;width:100%;max-height:56vh;object-fit:contain;background:var(--sunken)">`;
     host.dataset.loaded = 'true';
     el.textContent = tr('modals.closePreview');
     host.querySelector('img')?.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
@@ -1063,14 +1060,14 @@ document.addEventListener('mousedown', e => {
   const ed = $('#d-desc');
   if (ed) {
     const t = task(ed.dataset.rte);
-    scheduleDescriptionSave(t.id, ed.innerHTML);
+    scheduleDescriptionSave(t.id, sanitizeHtml(ed.innerHTML));
   }
 });
 document.addEventListener('input', e => {
   const ed = e.target.closest?.('[data-rte]');
   if (!ed) return;
   const t = task(ed.dataset.rte);
-  if (t) scheduleDescriptionSave(t.id, ed.innerHTML);
+  if (t) scheduleDescriptionSave(t.id, sanitizeHtml(ed.innerHTML));
 });
 
 const descriptionSaveTimers = new Map();
@@ -1344,7 +1341,9 @@ A.colSortPrio = el => {
 A.calNav = el => {
   const d = +el.dataset.d;
   const cur = parse(S.ui.calDate);
-  S.ui.calDate = d === 0 ? iso(TODAY) : S.ui.calMode === 'month' ? iso(new Date(cur.getFullYear(), cur.getMonth() + d, 1)) : iso(addD(cur, d * 7));
+  if (d === 0) S.ui.calDate = iso(TODAY);
+  else if (S.ui.calMode === 'month') S.ui.calDate = iso(new Date(cur.getFullYear(), cur.getMonth() + d, 1));
+  else S.ui.calDate = iso(addD(cur, d * 7));
   render();
 };
 A.tlToday = () => {
@@ -2127,10 +2126,10 @@ A.submitLabel = () => {
 A.deleteLabel = el => {
   const item = label(el.dataset.id);
   if (!item) return;
-  const count = D().tasks.filter(task => task.labels.includes(item.id)).length;
+  const count = D().tasks.filter(itemTask => itemTask.labels.includes(item.id)).length;
   confirmDlg({
     title: tr('modals.deleteLabelTitle', { name: labelName(item) }),
-    body: tr('modals.deleteLabelBody', { name: esc(labelName(item)), count }),
+    body: tr('modals.deleteLabelBody', { name: labelName(item), count }),
     ok: tr('modals.deleteLabel'),
     danger: true,
     icon: 'tag',

@@ -64,9 +64,9 @@ export function renderSidebar() {
   const u = S.ui,
     d = D();
   const owner = d.members.find(member => member.id === d.me);
-  const dueSoon = allTasks().filter(t => t.status !== 'done' && t.due && diffD(parse(t.due), TODAY) <= 0).length;
-  const favCount = visibleProjects().filter(p => p.fav).length + allTasks().filter(t => t.fav).length;
-  const doneCount = allTasks().filter(t => t.status === 'done').length;
+  const dueSoon = allTasks().filter(item => item.status !== 'done' && item.due && diffD(parse(item.due), TODAY) <= 0).length;
+  const favCount = visibleProjects().filter(p => p.fav).length + allTasks().filter(item => item.fav).length;
+  const doneCount = allTasks().filter(item => item.status === 'done').length;
   const projs = visibleProjects().filter(p => p.status !== 'complete');
   const inProj = u.route === 'project' ? u.params.id : null;
   return `<nav class="side" aria-label="${t('nav.main')}">

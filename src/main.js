@@ -101,7 +101,7 @@ function runDesktopIntent(intent) {
     return;
   }
   if (intent.type === 'navigate') {
-    if (ROUTE_NAMES[intent.route]) go(intent.route);
+    if (Object.hasOwn(ROUTE_NAMES, intent.route)) go(intent.route);
     return;
   }
   if (intent.type === 'new-task') {
@@ -141,7 +141,7 @@ async function boot() {
       document.body.appendChild(l);
     }
     const h = (location.hash || '').slice(1);
-    S.ui.route = h && ROUTE_NAMES[h] ? h : S.prefs.home || 'home';
+    S.ui.route = h && Object.hasOwn(ROUTE_NAMES, h) ? h : S.prefs.home || 'home';
     render();
     appBooted = true;
     if (pendingTaskId) {

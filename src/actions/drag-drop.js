@@ -39,15 +39,11 @@ document.addEventListener('dragstart', e => {
     sp = e.target.closest?.('[data-drag-proj]');
   const el = card || row || ev || cal || sp;
   if (!el) return;
-  DRAG = card
-    ? { type: 'card', id: card.dataset.dragCard }
-    : row
-      ? { type: 'row', id: row.dataset.dragRow }
-      : ev
-        ? { type: 'event', id: ev.dataset.dragEvent }
-        : cal
-          ? { type: 'cal', id: cal.dataset.dragCal }
-          : { type: 'proj', id: sp.dataset.dragProj };
+  if (card) DRAG = { type: 'card', id: card.dataset.dragCard };
+  else if (row) DRAG = { type: 'row', id: row.dataset.dragRow };
+  else if (ev) DRAG = { type: 'event', id: ev.dataset.dragEvent };
+  else if (cal) DRAG = { type: 'cal', id: cal.dataset.dragCal };
+  else DRAG = { type: 'proj', id: sp.dataset.dragProj };
   e.dataTransfer.effectAllowed = 'move';
   try {
     e.dataTransfer.setData('text/plain', DRAG.id);
@@ -208,7 +204,7 @@ document.addEventListener('drop', e => {
     if (t.due === d.day) return;
     const len = t.start && t.due ? diffD(parse(t.due), parse(t.start)) : null;
     fxSet({ moved: t.id });
-    updateTask(t.id, { due: d.day, ...(len != null ? { start: iso(addD(parse(d.day), -len)) } : {}) });
+    updateTask(t.id, { due: d.day, ...(len === null || len === undefined ? {} : { start: iso(addD(parse(d.day), -len)) }) });
     toast(tr('toast.rescheduledTask', { title: t.title, date: fmtDate(d.day) }), { ms: 2200 });
   } else if (d.type === 'proj' && d.before && d.before !== d.id) {
     const o = D().projOrder.filter(x => x !== d.id);
@@ -328,7 +324,11 @@ document.addEventListener('keydown', e => {
   if (!rz) return;
   const step = e.shiftKey ? 32 : 8;
   const width = sideWidth();
-  const next = e.key === 'ArrowLeft' ? width - step : e.key === 'ArrowRight' ? width + step : e.key === 'Home' ? SIDE_MIN : e.key === 'End' ? SIDE_MAX : null;
+  let next = null;
+  if (e.key === 'ArrowLeft') next = width - step;
+  else if (e.key === 'ArrowRight') next = width + step;
+  else if (e.key === 'Home') next = SIDE_MIN;
+  else if (e.key === 'End') next = SIDE_MAX;
   if (next === null) return;
   e.preventDefault();
   setSideWidth(next);

@@ -20,7 +20,8 @@ export function ic(name, size = 16, cls = '') {
     `<svg class="i ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`);
 }
 export function wsLogo(w, px = 22) {
+  const color = /^#[0-9a-f]{3,8}$/i.test(String(w?.c || '')) ? w.c : 'var(--accent)';
   return w && w.brand
     ? `<span class="ws-logo brand" style="width:${px}px;height:${px}px">${MARK(px)}</span>`
-    : `<span class="ws-logo" style="--c:${w.c};width:${px}px;height:${px}px;font-size:${Math.max(9, Math.round(px * 0.46))}px">${esc(w.name[0])}</span>`;
+    : `<span class="ws-logo" style="--c:${color};width:${px}px;height:${px}px;font-size:${Math.max(9, Math.round(px * 0.46))}px">${esc(w.name?.[0] ?? '')}</span>`;
 }

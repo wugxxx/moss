@@ -14,6 +14,24 @@ const workspaceAliases = {
   '@moss/sync-core': fileURLToPath(new URL('./packages/sync-core/src/index.ts', import.meta.url)),
 };
 
+const CONTENT_SECURITY_POLICY =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://localhost:* http://localhost:*; object-src 'none'; base-uri 'none'; frame-src 'none'";
+
+function cspMeta() {
+  return {
+    name: 'moss-csp-meta',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'meta',
+          attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY },
+          injectTo: 'head-prepend',
+        },
+      ];
+    },
+  };
+}
+
 /* `virtual:icons` exports only the Lucide icons the source actually names, as inline SVG markup,
    so the bundle carries ~170 icons instead of the full set. Any quoted kebab-case token in src/
    that matches a Lucide icon name is included. */
@@ -23,7 +41,8 @@ function lucideSubset() {
   const walk = dir =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
       const p = path.join(dir, e.name);
-      return e.isDirectory() ? walk(p) : /\.js$/.test(e.name) ? [p] : [];
+      if (e.isDirectory()) return walk(p);
+      return /\.js$/.test(e.name) ? [p] : [];
     });
   const pascal = n =>
     n
@@ -62,6 +81,7 @@ export default defineConfig(({ mode }) => {
   const desktop = mode === 'desktop';
   return {
     plugins: [
+      cspMeta(),
       lucideSubset(),
       ...(desktop
         ? [

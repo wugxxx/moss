@@ -1,7 +1,7 @@
 /* =====================================================================
    SHELL: render loop, router, sidebar, window bar, skeletons, filter engine
    ===================================================================== */
-import { $, $$, refreshToday } from '../core/utils.js';
+import { $, $$, refreshToday, sanitizeHtml } from '../core/utils.js';
 import { D, S, proj } from '../core/store.js';
 import { applyPrefs } from '../core/theme.js';
 import { enhanceSelects, selectMenu } from '../ui/select.js';
@@ -93,7 +93,9 @@ export function focusKey(el) {
   if (!el || el === document.body || !el.tagName) return null;
   if (el.id) return '#' + CSS.escape(el.id);
   const d = el.dataset || {};
-  const parts = FKEYS.filter(k => d[k] != null).map(k => `[data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${CSS.escape(d[k])}"]`);
+  const parts = FKEYS.filter(k => d[k] !== null && d[k] !== undefined).map(
+    k => `[data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${CSS.escape(d[k])}"]`,
+  );
   return parts.length ? el.tagName.toLowerCase() + parts.join('') : null;
 }
 export function tryFocus(key) {
@@ -183,7 +185,7 @@ export function render() {
   const a = document.activeElement;
   const fid = a && a.id;
   const activeEditor = a?.closest?.('[data-rte]');
-  if (activeEditor) S.ui.descDrafts.set(activeEditor.dataset.rte, activeEditor.innerHTML);
+  if (activeEditor) S.ui.descDrafts.set(activeEditor.dataset.rte, sanitizeHtml(activeEditor.innerHTML));
   const editorSelection = activeEditor ? captureRichTextSelection(activeEditor) : null;
   const editorId = activeEditor?.id;
   let s0 = null,
@@ -199,11 +201,11 @@ export function render() {
   $('#app').innerHTML = renderShell();
   $('#layer').innerHTML = renderLayer();
   makeFocusable();
-  keep.forEach(([k, t, l]) => {
+  keep.forEach(([k, top, left]) => {
     const el = document.querySelector(`[data-keep="${CSS.escape(k)}"]`);
     if (el) {
-      el.scrollTop = t;
-      el.scrollLeft = l;
+      el.scrollTop = top;
+      el.scrollLeft = left;
     }
   });
   if (fid) {
@@ -213,7 +215,7 @@ export function render() {
       if (fid === editorId) restoreRichTextSelection(el, editorSelection);
       else {
         try {
-          if (s0 != null) el.setSelectionRange(s0, s1);
+          if (s0 !== null && s0 !== undefined) el.setSelectionRange(s0, s1);
         } catch {
           /* not supported here; safe to skip */
         }

@@ -51,12 +51,14 @@ function taskRow(task, day) {
   const project = snapshot.projects.find(item => item.id === task.project);
   const overdueDays = task.due ? -diffD(parse(task.due), day) : 0;
   const meta = [];
-  if (project)
-    meta.push(`<span class="task-dot" style="--c:${PCOLORS[project.color] || PCOLORS.slate}"></span><span class="task-project">${esc(project.name)}</span>`);
+  if (project) {
+    const color = Object.hasOwn(PCOLORS, project.color) ? PCOLORS[project.color] : PCOLORS.slate;
+    meta.push(`<span class="task-dot" style="--c:${color}"></span><span class="task-project">${esc(project.name)}</span>`);
+  }
   if (overdueDays > 0) meta.push(`<span class="task-due">${esc(t('tray.overdueDays', { count: overdueDays }))}</span>`);
   return `<div class="task-row">
-    <button class="task-check" type="button" data-complete="${esc(task.id)}" aria-label="${esc(t('tray.completeTask', { title: task.title }))}">${checkIcon}</button>
-    <button class="task-open" type="button" data-task="${esc(task.id)}" aria-label="${esc(t('tray.openTask', { title: task.title }))}">
+    <button class="task-check" type="button" data-complete="${esc(task.id)}" aria-label="${t('tray.completeTask', { title: task.title })}">${checkIcon}</button>
+    <button class="task-open" type="button" data-task="${esc(task.id)}" aria-label="${t('tray.openTask', { title: task.title })}">
       <span class="task-body">
         <span class="task-title">${esc(task.title)}</span>
         ${meta.length ? `<span class="task-meta">${meta.join('')}</span>` : ''}
@@ -110,7 +112,7 @@ function render() {
   <div class="scroll"><div class="scroll-body">${sections.length ? sections.join('') : `<div class="empty">${esc(t('tray.empty'))}</div>`}</div></div>
   ${
     undoState
-      ? `<div class="undo" role="status"><span class="undo-title">${esc(t('tray.completedTask', { title: undoState.title }))}</span><button type="button" data-undo="${esc(undoState.id)}">${esc(t('common.undo'))}</button></div>`
+      ? `<div class="undo" role="status"><span class="undo-title">${t('tray.completedTask', { title: undoState.title })}</span><button type="button" data-undo="${esc(undoState.id)}">${esc(t('common.undo'))}</button></div>`
       : ''
   }`;
   root.setAttribute('aria-busy', 'false');
