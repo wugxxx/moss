@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { snapshotFixture, taskFixture } from '@moss/test-fixtures';
-import { priorityMeta, projectStatusMeta, statusMeta } from '../src/core/constants.js';
-import { S } from '../src/core/store.js';
+import { priorityMeta, priorityWeight, projectStatusMeta, statusMeta } from '../src/core/constants.js';
+import { S, labelColor } from '../src/core/store.js';
 import { fileInfo } from '../src/ui/helpers.js';
 import { kcard } from '../src/views/board.js';
 import { filesHtml } from '../src/views/files.js';
@@ -16,7 +16,10 @@ describe('render fallbacks for stale workspace references', () => {
   it('falls back to safe metadata for unknown enum and file values', () => {
     expect(statusMeta('removed-status')).toBe(statusMeta('todo'));
     expect(priorityMeta('removed-priority')).toBe(priorityMeta('none'));
+    expect(priorityMeta('toString')).toBe(priorityMeta('none'));
+    expect(priorityWeight('toString')).toBe(priorityWeight('none'));
     expect(projectStatusMeta('removed-status')).toBe(projectStatusMeta('planning'));
+    expect(labelColor({ color: 'removed-color' })).toBe(labelColor({ color: 'gray' }));
     expect(fileInfo('removed-type')).toBe(fileInfo('other'));
   });
 

@@ -1,56 +1,57 @@
 /* ============================================================
    MOSS — DESIGN TOKENS
-   Light palette on bare :root; dark redefined (not inverted).
+   Palette follows the resolved color scheme; dark is defined inline.
    ============================================================ */
 :root {
+  color-scheme: light dark;
   /* surfaces — 象牙白、鱼肚白：留住宣纸的轻微暖感 */
-  --bg: #fffdf7;
-  --bg-side: #faf6eb;
-  --surface: #fffefa;
-  --surface-2: #f5f8f1;
-  --surface-3: #eaf1e4;
-  --sunken: #f7f3e9;
-  --overlay: rgba(21, 35, 27, 0.28);
+  --bg: light-dark(#fffdf7, #182019);
+  --bg-side: light-dark(#faf6eb, #131a15);
+  --surface: light-dark(#fffefa, #202921);
+  --surface-2: light-dark(#f5f8f1, #29342b);
+  --surface-3: light-dark(#eaf1e4, #344037);
+  --sunken: light-dark(#f7f3e9, #151c16);
+  --overlay: light-dark(rgba(21, 35, 27, 0.28), rgba(0, 0, 0, 0.55));
   /* lines — 纸灰 */
-  --border: #ece7dc;
-  --border-strong: #ddd6c9;
-  --divider: #f2ede4;
+  --border: light-dark(#ece7dc, #303a31);
+  --border-strong: light-dark(#ddd6c9, #425044);
+  --divider: light-dark(#f2ede4, #29322a);
   /* text — 云杉绿化成的柔墨 */
-  --text: #26332b;
-  --text-2: #625e55;
-  --text-3: #746c63;
-  --text-4: #a0978b;
-  --text-inv: #fffef8;
+  --text: light-dark(#26332b, #efeee5);
+  --text-2: light-dark(#625e55, #c8c6b9);
+  --text-3: light-dark(#746c63, #a39f91);
+  --text-4: light-dark(#a0978b, #777e73);
+  --text-inv: light-dark(#fffef8, #15231b);
   /* accent (swappable) — 云杉绿 */
   --acc-l: #4e765f;
   --acc-d: #a4bea7;
-  --accent: var(--acc-l);
-  --on-accent: #fffef8;
+  --accent: light-dark(var(--acc-l), var(--acc-d));
+  --on-accent: light-dark(#fffef8, #15231b);
   --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
   /* semantic */
-  --green: #4e765f;
-  --amber: #a88742;
-  --amber-ink: #80642e;
-  --red: #98584f;
-  --blue: #668b94;
-  --violet: #86738c;
-  --teal: #658b7e;
-  --rose: #b57970;
-  --orange: #b88958;
-  --gray: #81776e;
+  --green: light-dark(#4e765f, #a4bea7);
+  --amber: light-dark(#a88742, #d2b46f);
+  --amber-ink: light-dark(#80642e, #e3cb92);
+  --red: light-dark(#98584f, #d89a91);
+  --blue: light-dark(#668b94, #a8c4c8);
+  --violet: light-dark(#86738c, #c1b0cd);
+  --teal: light-dark(#658b7e, #a8cabb);
+  --rose: light-dark(#b57970, #dab0a8);
+  --orange: light-dark(#b88958, #d9b181);
+  --gray: light-dark(#81776e, #a39f91);
   --green-soft: color-mix(in srgb, var(--green) 11%, transparent);
   --amber-soft: color-mix(in srgb, var(--amber) 12%, transparent);
   --red-soft: color-mix(in srgb, var(--red) 10%, transparent);
   /* status */
-  --st-backlog: #a0978b;
-  --st-todo: #80766e;
-  --st-progress: #a88742;
-  --st-review: #86738c;
-  --st-done: #4e765f;
+  --st-backlog: light-dark(#a0978b, #777e73);
+  --st-todo: light-dark(#80766e, #a39f91);
+  --st-progress: light-dark(#a88742, #d2b46f);
+  --st-review: light-dark(#86738c, #c1b0cd);
+  --st-done: light-dark(#4e765f, #a4bea7);
   /* elevation */
-  --shadow-sm: 0 1px 2px rgba(28, 25, 20, 0.05);
-  --shadow-card: 0 1px 2px rgba(28, 25, 20, 0.04), 0 0 0 1px var(--border);
+  --shadow-sm: 0 1px 2px light-dark(rgba(28, 25, 20, 0.05), rgba(0, 0, 0, 0.3));
+  --shadow-card: 0 1px 2px light-dark(rgba(28, 25, 20, 0.04), transparent), 0 0 0 1px var(--border);
   --shadow-pop: 0 12px 32px -8px rgba(28, 25, 20, 0.16), 0 2px 6px -2px rgba(28, 25, 20, 0.06), 0 0 0 1px var(--border);
   --shadow-drag: 0 16px 36px -10px rgba(28, 25, 20, 0.28), 0 0 0 1px var(--border-strong);
   /* radius */
@@ -97,89 +98,22 @@
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur: 140ms;
+}
+:root[data-theme='light'] {
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #182019;
-    --bg-side: #131a15;
-    --surface: #202921;
-    --surface-2: #29342b;
-    --surface-3: #344037;
-    --sunken: #151c16;
-    --overlay: rgba(0, 0, 0, 0.55);
-    --border: #303a31;
-    --border-strong: #425044;
-    --divider: #29322a;
-    --text: #efeee5;
-    --text-2: #c8c6b9;
-    --text-3: #a39f91;
-    --text-4: #777e73;
-    --text-inv: #15231b;
-    --accent: var(--acc-d);
-    --on-accent: #15231b;
-    --green: #a4bea7;
-    --amber: #d2b46f;
-    --amber-ink: #e3cb92;
-    --red: #d89a91;
-    --blue: #a8c4c8;
-    --violet: #c1b0cd;
-    --teal: #a8cabb;
-    --rose: #dab0a8;
-    --orange: #d9b181;
-    --gray: #a39f91;
     --pc-mix: 72%;
-    --st-backlog: #777e73;
-    --st-todo: #a39f91;
-    --st-progress: #d2b46f;
-    --st-review: #c1b0cd;
-    --st-done: #a4bea7;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-card: 0 0 0 1px var(--border);
     --shadow-pop: 0 16px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-strong);
     --shadow-drag: 0 18px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border-strong);
-    color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --bg: #182019;
-  --bg-side: #131a15;
-  --surface: #202921;
-  --surface-2: #29342b;
-  --surface-3: #344037;
-  --sunken: #151c16;
-  --overlay: rgba(0, 0, 0, 0.55);
-  --border: #303a31;
-  --border-strong: #425044;
-  --divider: #29322a;
-  --text: #efeee5;
-  --text-2: #c8c6b9;
-  --text-3: #a39f91;
-  --text-4: #777e73;
-  --text-inv: #15231b;
-  --accent: var(--acc-d);
-  --on-accent: #15231b;
-  --green: #a4bea7;
-  --amber: #d2b46f;
-  --amber-ink: #e3cb92;
-  --red: #d89a91;
-  --blue: #a8c4c8;
-  --violet: #c1b0cd;
-  --teal: #a8cabb;
-  --rose: #dab0a8;
-  --orange: #d9b181;
-  --gray: #a39f91;
+  color-scheme: dark;
   --pc-mix: 72%;
-  --st-backlog: #777e73;
-  --st-todo: #a39f91;
-  --st-progress: #d2b46f;
-  --st-review: #c1b0cd;
-  --st-done: #a4bea7;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 0 0 1px var(--border);
   --shadow-pop: 0 16px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-strong);
   --shadow-drag: 0 18px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border-strong);
-  color-scheme: dark;
 }
 /* accent variants */
 :root[data-accent='blue'] {

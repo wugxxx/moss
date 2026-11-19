@@ -2,6 +2,9 @@
    TIMELINE
    ============================================================ */
 .tl {
+  --tl-row-h: 36px;
+  --tl-bar-h: 24px;
+  --tl-head-h: 52px;
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   flex: 1;
@@ -19,7 +22,7 @@
   position: relative;
 }
 .tl-head {
-  height: 52px;
+  height: var(--tl-head-h);
   flex-shrink: 0;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
@@ -39,7 +42,7 @@
   overflow: hidden;
 }
 .tl-row {
-  height: 36px;
+  height: var(--tl-row-h);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -67,7 +70,7 @@
 .tl-months,
 .tl-days {
   display: flex;
-  height: 26px;
+  height: calc(var(--tl-head-h) / 2);
   position: absolute;
   left: 0;
 }
@@ -75,7 +78,7 @@
   top: 0;
 }
 .tl-days {
-  top: 26px;
+  top: calc(var(--tl-head-h) / 2);
   border-top: 1px solid var(--divider);
 }
 .tl-months div {
@@ -133,7 +136,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  height: 36px;
+  height: var(--tl-row-h);
   border-bottom: 1px solid var(--divider);
 }
 .tl-rowbg.g {
@@ -141,7 +144,7 @@
 }
 .bar {
   position: absolute;
-  height: 24px;
+  height: var(--tl-bar-h);
   font-size: var(--fs-sm) !important;
   border-radius: 6px;
   background: color-mix(in srgb, var(--c) 16%, var(--surface));

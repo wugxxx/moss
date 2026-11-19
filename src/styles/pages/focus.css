@@ -71,7 +71,7 @@
 }
 @keyframes focusRingDraw {
   from {
-    stroke-dashoffset: 88;
+    stroke-dashoffset: var(--focus-ring-circumference);
   }
 }
 .focus-stats-txt {
@@ -595,7 +595,28 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion='full']) .fx-route .focus-ring-fill {
+  :root:not([data-motion='full']) .fx-route .focus-ring-fill,
+  :root:not([data-motion='full']) .fcard.fx-done,
+  :root:not([data-motion='full']) .lcard.fx-done,
+  :root:not([data-motion='full']) .fcard.fx-done .check,
+  :root:not([data-motion='full']) .lcard.fx-done .check {
     animation: none;
   }
+  :root:not([data-motion='full']) .lcard.fx-done .lcard-title {
+    animation: none;
+    background: none;
+    text-decoration: line-through !important;
+  }
+}
+:root[data-motion='reduce'] .fx-route .focus-ring-fill,
+:root[data-motion='reduce'] .fcard.fx-done,
+:root[data-motion='reduce'] .lcard.fx-done,
+:root[data-motion='reduce'] .fcard.fx-done .check,
+:root[data-motion='reduce'] .lcard.fx-done .check {
+  animation: none;
+}
+:root[data-motion='reduce'] .lcard.fx-done .lcard-title {
+  animation: none;
+  background: none;
+  text-decoration: line-through !important;
 }

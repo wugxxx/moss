@@ -1,11 +1,12 @@
 import type { LabelDefinition } from './entities.js';
 
 export const LABEL_COLOR_IDS = ['violet', 'blue', 'teal', 'amber', 'rose', 'red', 'green', 'orange', 'gray'] as const;
+export const DEFAULT_LABEL_COLOR = 'gray';
 
 const LEGACY_BUILT_IN_LABEL_IDS = new Set(['design', 'frontend', 'backend', 'research', 'content', 'bug', 'qa', 'growth']);
 
 function labelColor(value: unknown): string {
-  return typeof value === 'string' && LABEL_COLOR_IDS.includes(value as (typeof LABEL_COLOR_IDS)[number]) ? value : 'gray';
+  return typeof value === 'string' && LABEL_COLOR_IDS.includes(value as (typeof LABEL_COLOR_IDS)[number]) ? value : DEFAULT_LABEL_COLOR;
 }
 
 /**

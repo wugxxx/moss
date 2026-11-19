@@ -10,6 +10,8 @@ import { prIcon } from '../ui/helpers.js';
 import { getIntlLocale, t } from '../i18n/index.js';
 
 const OVERDUE_LIMIT = 3;
+const FOCUS_RING_RADIUS = 14;
+const FOCUS_RING_CIRCUMFERENCE = Math.round(2 * Math.PI * FOCUS_RING_RADIUS);
 
 function dueLabel(task) {
   if (!task.due) return '';
@@ -55,7 +57,7 @@ export function pageFocus() {
   const total = counts.total;
   const done = counts.done;
   const rate = total ? Math.round((done / total) * 100) : 0;
-  const offset = +(88 * (1 - rate / 100)).toFixed(1);
+  const offset = +(FOCUS_RING_CIRCUMFERENCE * (1 - rate / 100)).toFixed(1);
   const dateLine = `${new Intl.DateTimeFormat(getIntlLocale(), { month: 'long', day: 'numeric' }).format(TODAY)} · ${weekdayLong(TODAY.getDay())}`;
 
   const expanded = !!S.ui.focusOverdueOpen;
@@ -83,9 +85,9 @@ export function pageFocus() {
       <div class="focus-stats">
         <div class="focus-stats-main">
           <div class="focus-ring-wrap">
-            <svg class="focus-ring" viewBox="0 0 36 36" aria-hidden="true">
-              <circle class="focus-ring-track" cx="18" cy="18" r="14" fill="none" stroke-width="3.5"></circle>
-              <circle class="focus-ring-fill" cx="18" cy="18" r="14" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="88" stroke-dashoffset="${offset}" transform="rotate(-90 18 18)"></circle>
+            <svg class="focus-ring" viewBox="0 0 36 36" style="--focus-ring-circumference:${FOCUS_RING_CIRCUMFERENCE}" aria-hidden="true">
+              <circle class="focus-ring-track" cx="18" cy="18" r="${FOCUS_RING_RADIUS}" fill="none" stroke-width="3.5"></circle>
+              <circle class="focus-ring-fill" cx="18" cy="18" r="${FOCUS_RING_RADIUS}" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${FOCUS_RING_CIRCUMFERENCE}" stroke-dashoffset="${offset}" transform="rotate(-90 18 18)"></circle>
             </svg>
           </div>
           <div class="focus-stats-txt">

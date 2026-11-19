@@ -1,6 +1,6 @@
 /* ---------- vocab ---------- */
 import { t } from '../i18n/index.js';
-import { LABEL_COLOR_IDS } from '@moss/contracts';
+import { DEFAULT_LABEL_COLOR, LABEL_COLOR_IDS } from '@moss/contracts';
 
 export const STATUSES = [
   {
@@ -74,9 +74,11 @@ export const PRIOS = [
   },
 ];
 export const PR = Object.fromEntries(PRIOS.map(p => [p.id, p]));
-export const priorityMeta = id => PR[id] || PR.none;
+export const priorityMeta = id => (Object.hasOwn(PR, id) ? PR[id] : PR.none);
+export const priorityWeight = id => (Object.hasOwn(PR, id) ? PR[id].w : PR.none.w);
 export const LABEL_COLORS = LABEL_COLOR_IDS.map(id => ({ id, c: `var(--${id})` }));
-export const labelColorValue = value => LABEL_COLORS.find(color => color.id === value)?.c || LABEL_COLORS.at(-1).c;
+const defaultLabelColor = LABEL_COLORS.find(color => color.id === DEFAULT_LABEL_COLOR) || { c: 'var(--gray)' };
+export const labelColorValue = value => LABEL_COLORS.find(color => color.id === value)?.c || defaultLabelColor.c;
 export const PSTAT = {
   planning: {
     get name() {
@@ -122,14 +124,14 @@ export const recurrenceLabel = id => {
   return item ? t(item.key) : '';
 };
 export const PCOLORS = {
-  indigo: '#4e765f',
-  blue: '#7899a0',
-  violet: '#8d7b9d',
-  teal: '#6e9888',
-  rose: '#ae786f',
-  amber: '#a88742',
-  green: '#4e765f',
-  slate: '#81776e',
+  indigo: 'var(--accent)',
+  blue: 'var(--blue)',
+  violet: 'var(--violet)',
+  teal: 'var(--teal)',
+  rose: 'var(--rose)',
+  amber: 'var(--amber)',
+  green: 'var(--green)',
+  slate: 'var(--gray)',
 };
 export const PICONS = [
   'globe',
