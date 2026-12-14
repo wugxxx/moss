@@ -17,6 +17,7 @@ export interface DesktopWorkspaceBridge {
 
 const bridge: DesktopAppBridge = {
   platform: process.platform,
+  saveDeviceState: json => ipcRenderer.send(IPC_CHANNELS.deviceState, json),
   snapshot: () => ipcRenderer.invoke(IPC_CHANNELS.snapshot),
   replaceSnapshot: snapshot => ipcRenderer.invoke(IPC_CHANNELS.replaceSnapshot, snapshot),
   query: query => ipcRenderer.invoke(IPC_CHANNELS.query, query),

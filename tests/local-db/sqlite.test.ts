@@ -1,7 +1,6 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Task, WorkspaceSnapshot } from '@moss/contracts';
 import { commandContext, LocalWorkspaceClient } from '@moss/client';
@@ -290,7 +289,7 @@ describe('SQLite workspace store', () => {
 
   it('adds relational foreign keys and clears legacy orphan references', () => {
     const path = databasePath();
-    const legacy = new DatabaseSync(path, { enableForeignKeyConstraints: true });
+    const legacy = openDatabase({ path, migrate: false, wal: false });
     legacy.exec('PRAGMA foreign_keys = ON');
     for (const migration of migrations) {
       if (migration.version <= 2) legacy.exec(migration.sql);

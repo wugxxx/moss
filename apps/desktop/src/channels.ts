@@ -1,4 +1,5 @@
 export const IPC_CHANNELS = {
+  deviceState: 'moss:device-state:save',
   snapshot: 'moss:workspace:snapshot',
   replaceSnapshot: 'moss:workspace:replaceSnapshot',
   query: 'moss:workspace:query',

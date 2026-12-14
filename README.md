@@ -52,17 +52,16 @@ settings, launch-at-login, and quit.
 
 ## Getting started
 
-Requires Node.js 24 or newer. The desktop main process uses Node's built-in
-`node:sqlite`; `.nvmrc` pins 24.
+Requires Node.js 24 or newer. Desktop builds also require Go 1.27.3.
 
 ```bash
 npm install
 npm run brand:assets # regenerate favicon, desktop icon, and menu bar template
 npm run dev       # http://localhost:8080 with hot reload
 npm run build     # production build in dist/
-npm run dev:desktop # Vite renderer plus the Electron desktop shell
-npm run pack      # unpacked desktop app in release/
-npm run dist      # platform installer artefacts in release/
+npm run dev:desktop # Vite renderer plus the MyGo desktop shell
+npm run pack        # MyGo application build
+npm run dist        # MyGo installer artifacts in apps/mygo/build/
 npm run preview   # serve the production build locally
 npm run typecheck # strict TypeScript check for shared packages
 npm test          # unit, contract, sync and SQLite integration tests
@@ -106,7 +105,7 @@ The shared packages establish command and client boundaries, pure task and proje
 SQLite-backed local repository with migrations, legacy import, an outbox, and tombstones. The
 offline sync engine provides HTTP push/pull, retry scheduling, ordered remote changes, durable pull
 cursors, and sync status controls. A hosted API and PostgreSQL schema are still required for
-cross-device sync. The web build uses browser `localStorage`; the Electron build connects to
-SQLite through the typed preload adapter. Desktop workspace data lives in
-`app.getPath("userData")/workspace.sqlite3`, while browser preferences and view state remain local
-UI state.
+cross-device sync. The web build uses browser `localStorage`. The MyGo desktop build connects
+to SQLite through the desktop bridge. Its workspace data and device preferences live in
+`Moss MyGo` under the user configuration directory. See [the MyGo desktop guide](apps/mygo/README.md)
+for migration and rollback.

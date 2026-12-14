@@ -1,4 +1,5 @@
 import { join, sep } from 'node:path';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, session, shell, Tray } from 'electron';
@@ -331,6 +332,20 @@ async function showMainWindow(): Promise<BrowserWindow> {
 }
 
 function registerWorkspaceIpc(activeWorkspace: SqliteWorkspace): void {
+  ipcMain.on(IPC_CHANNELS.deviceState, (event, json: unknown) => {
+    if (event.sender !== mainWindow?.webContents || !event.senderFrame || !isTrustedRenderer(event.senderFrame.url)) return;
+    if (typeof json !== 'string' || Buffer.byteLength(json) > 1024 * 1024) return;
+    try {
+      const value: unknown = JSON.parse(json);
+      if (!isRecord(value)) return;
+      const { prefs, views, collapsed } = value;
+      const path = join(app.getPath('userData'), 'device-state.json');
+      writeFileSync(path + '.tmp', JSON.stringify({ prefs, views, collapsed }), { mode: 0o600 });
+      renameSync(path + '.tmp', path);
+    } catch (error) {
+      console.warn('Failed to save desktop device preferences', error);
+    }
+  });
   ipcMain.handle(IPC_CHANNELS.snapshot, async event => {
     validateSender(event);
     return activeWorkspace.client.snapshot();
@@ -523,6 +538,22 @@ async function createWindow(): Promise<BrowserWindow> {
       nodeIntegration: false,
       sandbox: true,
     },
+  });
+  window.webContents.on('dom-ready', () => {
+    try {
+      const raw = readFileSync(join(app.getPath('userData'), 'device-state.restore.json'), 'utf8');
+      if (Buffer.byteLength(raw) > 1024 * 1024 || !isRecord(JSON.parse(raw))) return;
+      void window.webContents
+        .executeJavaScript(`localStorage.setItem('moss.v2', ${JSON.stringify(raw)})`)
+        .then(async () => {
+          const { unlink } = await import('node:fs/promises');
+          await unlink(join(app.getPath('userData'), 'device-state.restore.json'));
+          window.reload();
+        })
+        .catch(error => console.warn('Failed to restore desktop preferences', error));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('Failed to read restored preferences', error);
+    }
   });
   mainWindow = window;
 

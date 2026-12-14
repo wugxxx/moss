@@ -8,9 +8,11 @@ Date: 2026-10-27
 
 Moss will be a local-first desktop application with optional cloud sync.
 
-- The first desktop shell will be Electron.
-- Electron is only the host adapter, so Tauri or Wails can replace it without
-  rewriting UI or domain code.
+- The desktop shell is MyGo (`github.com/egoist/mygo`). Electron remains as a
+  rollback host during the migration window.
+- The shell is only the host adapter, so MyGo and Electron stay replaceable
+  without rewriting UI or domain code. See
+  [the MyGo migration plan](mygo-migration-plan.md).
 - Local SQLite is the source of truth for desktop business data.
 - Core desktop features work with no account and no network.
 - Cloud sync uses a Node.js API and PostgreSQL.
@@ -46,9 +48,9 @@ requirements.
 ## Runtime topology
 
 ```text
-Web browser                    Electron desktop
+Web browser                    MyGo desktop
     |                               |
-    | HTTP                          | preload IPC
+    | HTTP                          | host bridge
     v                               v
 Cloud adapter                 Desktop adapter
     |                               |
@@ -63,7 +65,7 @@ Node.js API
 ```
 
 The renderer never talks to PostgreSQL, SQLite, the filesystem, or arbitrary
-Electron/Tauri/Wails APIs directly.
+host APIs directly.
 
 ## Repository layout
 
@@ -73,7 +75,8 @@ package manager because the project already uses npm.
 ```text
 apps/
   web/                   Vite UI used by web and desktop
-  desktop/               Electron main process, preload, packaging
+  mygo/                  MyGo host, profile migration, packaging
+  desktop/               Electron main process, preload, packaging (rollback)
 services/
   api/                   Fastify API, authentication, sync endpoints
 packages/
@@ -105,7 +108,8 @@ packages/test-fixtures/ implemented
 packages/local-db/      implemented: SQLite schema, repository, import, and outbox
 packages/sync-core/     implemented: protocol validation, push/pull runner, retry scheduling
 apps/web/               planned extraction; current app remains at repository root
-apps/desktop/           implemented Electron main process, preload bridge, and packaging
+apps/mygo/              implemented MyGo host, workspace runtime, profile migration, and packaging
+apps/desktop/           implemented Electron main process, preload bridge, and packaging (rollback host)
 services/api/           planned: hosted sync service and PostgreSQL schema
 ```
 
@@ -198,7 +202,7 @@ Implementations:
 - `HttpClient`: cloud API calls for web.
 
 Adapter selection happens once at startup. UI code does not branch on
-`isElectron` or inspect `navigator.userAgent`.
+the host identity or inspect `navigator.userAgent`.
 
 ## Commands and queries
 
@@ -274,12 +278,13 @@ The renderer stays synchronous. Async loading updates the cache, then calls
 
 ## Local SQLite design
 
-The desktop main process uses Node's built-in `node:sqlite` in WAL mode:
+The workspace repository runs against a synchronous `SqlDatabase` port. The
+Electron host supplies Node's built-in `node:sqlite`; the MyGo host supplies a
+single host-owned connection from `modernc.org/sqlite`. Both run in WAL mode
+with the same pragmas, so only the adapter changes:
 
-It is synchronous, needs no native addon build step, and is available to the
-Electron main process. If packaging later requires a different SQLite runtime,
-only `openDatabase` changes; repository and transaction contracts remain
-stable.
+It is synchronous, needs no native addon build step, and keeps repository and
+transaction contracts stable across hosts.
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -287,7 +292,8 @@ PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
 ```
 
-The database lives under Electron `app.getPath("userData")`.
+The database lives in the active host's user-data directory: Electron
+`app.getPath("userData")` or the MyGo profile directory.
 
 Core tables:
 
@@ -500,18 +506,19 @@ host the web renderer.
 
 ## Desktop host
 
-Electron is the first shell because the product is JavaScript and the main
-process can reuse domain, application, and sync packages.
+The MyGo shell hosts the same renderer and runs the TypeScript workspace
+service in a private Goja runtime over a host-owned SQLite connection. The
+renderer talks to the host through a narrow typed bridge; see
+[the local workspace service](local-workspace-service.md).
 
 Security requirements:
 
-- `contextIsolation: true`
-- `nodeIntegration: false`
-- `sandbox: true`
 - The renderer loads only packaged application assets.
 - Preload exposes a narrow typed API for workspace commands and platform
   services.
 - No generic `db.query()`, `fs`, `child_process`, or shell bridge is exposed.
+- Every bound host method validates its calling page; tray controls accept
+  only the tray page.
 - External links use a vetted `openExternal` handler.
 - Content Security Policy blocks remote script execution.
 - Rich HTML is sanitized on write and before rendering.
@@ -530,8 +537,8 @@ interface Platform {
 }
 ```
 
-Electron, Tauri, and Wails can implement this interface and the workspace
-adapter without changing UI code.
+MyGo and Electron implement this interface and the workspace adapter without
+changing UI code.
 
 ## Web client
 
@@ -563,6 +570,8 @@ by the application layer, not a raw SQLite file.
 - Sync conformance tests shared by local and server handlers.
 - HTTP API tests with PostgreSQL.
 - Electron tests for preload isolation and offline startup.
+- MyGo tests for profile migration, rollback, attachment limits, workspace
+  atomicity, and a packaged end-to-end desktop smoke.
 - Playwright tests for create, edit, move, delete, restart, and offline reopen.
 - Two-client sync tests for duplicate commands, tombstones, and conflicts.
 
@@ -597,11 +606,12 @@ to SQLite through the desktop adapter.
 
 ### Milestone 3: Desktop shell
 
-- [x] Add Electron main and preload packages.
+- [x] Add MyGo host, workspace runtime, and packaging.
 - [x] Load the built renderer through the desktop adapter.
 - [x] Store data under userData.
 - [x] Add local backup and restore.
 - [x] Implement local file attachments.
+- [x] Keep the Electron shell as a rollback path.
 
 Exit gate: the packaged app starts and remains usable with networking disabled.
 
@@ -644,9 +654,9 @@ The main cost is an intentional refactor of the synchronous data path. UI
 actions become async at the application boundary, and business data moves from
 whole-workspace snapshots to entity commands.
 
-The payoff is that Electron, Tauri, and Wails remain replaceable hosts. They
-differ in IPC, language, packaging, and platform integration, but UI, contracts,
-domain rules, and sync protocol do not need to be rewritten.
+The payoff is that MyGo and Electron remain replaceable hosts. They differ in
+IPC, language, packaging, and platform integration, but UI, contracts, domain
+rules, and sync protocol do not need to be rewritten.
 
 The architecture does not promise zero-cost shell replacement. It promises a
 stable boundary around the parts that should survive replacement.

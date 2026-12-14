@@ -1,9 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
 import { LocalWorkspaceClient, type SyncStatus } from '@moss/client';
 import { SqliteWorkspaceRepository } from './repository.js';
 import { SqliteSyncRunner, type SyncRunnerOptions } from './sync.js';
 import type { WorkspaceSnapshot } from '@moss/contracts';
+import type { SqlDatabase } from './sql.js';
 
 export interface SqliteWorkspaceOptions {
   workspaceId?: string;
@@ -13,7 +12,7 @@ export interface SqliteWorkspaceOptions {
 }
 
 export interface SqliteWorkspace {
-  db: DatabaseSync;
+  db: SqlDatabase;
   deviceId: string;
   repository: SqliteWorkspaceRepository;
   client: LocalWorkspaceClient;
@@ -24,7 +23,7 @@ export interface SqliteWorkspace {
  * Main-process composition root for the future desktop shell. Callers never
  * receive this module from preload; only the client methods cross IPC.
  */
-export function createSqliteWorkspace(db: DatabaseSync, options: SqliteWorkspaceOptions = {}): SqliteWorkspace {
+export function createSqliteWorkspace(db: SqlDatabase, options: SqliteWorkspaceOptions = {}): SqliteWorkspace {
   const repository = new SqliteWorkspaceRepository(db, { workspaceId: options.workspaceId });
   const hasData = db.prepare('SELECT COUNT(*) AS count FROM members WHERE workspace_id = ? AND deleted_at IS NULL').get(repository.workspaceId) as unknown as {
     count: number;
@@ -59,7 +58,7 @@ export function createSqliteWorkspace(db: DatabaseSync, options: SqliteWorkspace
   return { db, deviceId, repository, client, syncRunner };
 }
 
-function getOrCreateDeviceId(db: DatabaseSync, workspaceId: string): string {
+function getOrCreateDeviceId(db: SqlDatabase, workspaceId: string): string {
   const existing = db.prepare("SELECT data FROM workspace_settings WHERE workspace_id = ? AND kind = 'deviceId'").get(workspaceId) as unknown as
     { data: string } | undefined;
   if (existing) {
@@ -71,7 +70,8 @@ function getOrCreateDeviceId(db: DatabaseSync, workspaceId: string): string {
     }
   }
 
-  const deviceId = randomUUID();
+  const deviceId = globalThis.crypto?.randomUUID?.();
+  if (!deviceId) throw new Error('Secure random UUID generation is unavailable');
   db.prepare(
     `INSERT INTO workspace_settings (workspace_id, kind, data, updated_at)
      VALUES (?, 'deviceId', ?, ?)

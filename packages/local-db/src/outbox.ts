@@ -1,6 +1,6 @@
-import type { DatabaseSync } from 'node:sqlite';
 import type { WorkspaceCommand } from '@moss/contracts';
 import type { OutboxItem, SyncTransition } from '@moss/sync-core';
+import type { SqlDatabase } from './sql.js';
 
 export type OutboxState = 'pending' | 'synced' | 'conflict' | 'failed';
 
@@ -57,7 +57,7 @@ function toCommand(row: OutboxRow, payload: unknown): WorkspaceCommand {
   } as WorkspaceCommand;
 }
 
-export function listOutbox(db: DatabaseSync, workspaceId: string, state: OutboxState | 'all' = 'all', limit = 100): OutboxEntry[] {
+export function listOutbox(db: SqlDatabase, workspaceId: string, state: OutboxState | 'all' = 'all', limit = 100): OutboxEntry[] {
   const rows =
     state === 'all'
       ? db.prepare('SELECT * FROM sync_outbox WHERE workspace_id = ? ORDER BY local_sequence LIMIT ?').all(workspaceId, limit)
@@ -98,7 +98,7 @@ export function listOutbox(db: DatabaseSync, workspaceId: string, state: OutboxS
 }
 
 export function applySyncTransitions(
-  db: DatabaseSync,
+  db: SqlDatabase,
   workspaceId: string,
   transitions: readonly SyncTransition[],
   cursor: number,
@@ -123,7 +123,7 @@ export function applySyncTransitions(
   ).run(cursor, at, workspaceId);
 }
 
-export function markSyncSucceeded(db: DatabaseSync, workspaceId: string, at = new Date().toISOString()): void {
+export function markSyncSucceeded(db: SqlDatabase, workspaceId: string, at = new Date().toISOString()): void {
   db.prepare(
     `UPDATE sync_state
         SET last_synced_at = ?, updated_at = ?
@@ -131,7 +131,7 @@ export function markSyncSucceeded(db: DatabaseSync, workspaceId: string, at = ne
   ).run(at, at, workspaceId);
 }
 
-export function retryFailedOutbox(db: DatabaseSync, workspaceId: string, at = new Date().toISOString()): number {
+export function retryFailedOutbox(db: SqlDatabase, workspaceId: string, at = new Date().toISOString()): number {
   const result = db
     .prepare(
       `UPDATE sync_outbox
@@ -142,7 +142,7 @@ export function retryFailedOutbox(db: DatabaseSync, workspaceId: string, at = ne
   return Number(result.changes);
 }
 
-export function markOutbox(db: DatabaseSync, workspaceId: string, clientCommandIds: string[], state: OutboxState, error: string | null = null): void {
+export function markOutbox(db: SqlDatabase, workspaceId: string, clientCommandIds: string[], state: OutboxState, error: string | null = null): void {
   if (!clientCommandIds.length) return;
   const statement = db.prepare(
     `UPDATE sync_outbox
@@ -153,14 +153,14 @@ export function markOutbox(db: DatabaseSync, workspaceId: string, clientCommandI
   for (const id of clientCommandIds) statement.run(state, error, at, workspaceId, id);
 }
 
-export function pendingCount(db: DatabaseSync, workspaceId: string): number {
+export function pendingCount(db: SqlDatabase, workspaceId: string): number {
   const row = db.prepare("SELECT COUNT(*) AS count FROM sync_outbox WHERE workspace_id = ? AND state = 'pending'").get(workspaceId) as unknown as {
     count: number;
   };
   return Number(row.count);
 }
 
-export function outboxCount(db: DatabaseSync, workspaceId: string, state: OutboxState): number {
+export function outboxCount(db: SqlDatabase, workspaceId: string, state: OutboxState): number {
   const row = db.prepare('SELECT COUNT(*) AS count FROM sync_outbox WHERE workspace_id = ? AND state = ?').get(workspaceId, state) as unknown as {
     count: number;
   };
@@ -174,7 +174,7 @@ export interface SyncStateRow {
   lastError: string | null;
 }
 
-export function syncState(db: DatabaseSync, workspaceId: string): SyncStateRow {
+export function syncState(db: SqlDatabase, workspaceId: string): SyncStateRow {
   const row = db.prepare('SELECT * FROM sync_state WHERE workspace_id = ?').get(workspaceId) as unknown as
     { server_cursor: number; last_synced_at: string | null; last_state: string; last_error: string | null } | undefined;
   if (!row) return { serverCursor: 0, lastSyncedAt: null, lastState: 'local', lastError: null };
@@ -186,7 +186,7 @@ export function syncState(db: DatabaseSync, workspaceId: string): SyncStateRow {
   };
 }
 
-export function setSyncState(db: DatabaseSync, workspaceId: string, state: string, error: string | null, at = new Date().toISOString()): void {
+export function setSyncState(db: SqlDatabase, workspaceId: string, state: string, error: string | null, at = new Date().toISOString()): void {
   db.prepare(
     `UPDATE sync_state
         SET last_state = ?, last_error = ?, updated_at = ?
