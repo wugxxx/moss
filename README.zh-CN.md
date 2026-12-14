@@ -30,16 +30,16 @@ Moss 使用原生 JavaScript ES modules 和 CSS 构建，由 [Vite](https://vite
 
 ## 快速开始
 
-需要 Node.js 24 或更高版本。桌面主进程使用 Node 内置的 `node:sqlite`；`.nvmrc` 固定为 24。
+需要 Node.js 24 或更高版本。构建桌面版还需要 Go 1.27.3。
 
 ```bash
 npm install
 npm run brand:assets # 从 src/core/brand.js 重新生成网站图标、桌面图标和菜单栏模板
 npm run dev          # 启动 http://localhost:8080，支持热更新
 npm run build        # 在 dist/ 中生成生产构建
-npm run dev:desktop  # 同时启动 Vite 渲染进程和 Electron 桌面外壳
-npm run pack         # 在 release/ 中生成未打包的桌面应用
-npm run dist         # 在 release/ 中生成各平台安装包
+npm run dev:desktop  # 同时启动 Vite 渲染进程和 MyGo 桌面外壳
+npm run pack         # 构建 MyGo 桌面应用
+npm run dist         # 在 apps/mygo/build/ 中生成安装包
 npm run preview      # 在本地预览生产构建
 npm run typecheck    # 对共享包执行严格 TypeScript 检查
 npm test             # 单元、契约、同步和 SQLite 集成测试
@@ -68,4 +68,4 @@ npm run format       # Prettier
 
 本地优先桌面应用及可选云同步的设计记录在 [docs/architecture.md](docs/architecture.md) 中。剩余云同步和加固工作记录在 [docs/remaining-work.md](docs/remaining-work.md) 中。
 
-共享包建立了命令和 client 的边界、纯任务与项目规则，以及基于 SQLite 的本地仓库，包括迁移、旧版数据导入、outbox 和 tombstone。离线同步引擎提供 HTTP 推送/拉取、重试调度、有序的远端变更、持久化拉取游标和同步状态控制。跨设备同步仍需要托管 API 和 PostgreSQL schema。Web 版本使用浏览器 `localStorage`；Electron 版本通过类型化 preload 适配器连接 SQLite。桌面工作区数据位于 `app.getPath("userData")/workspace.sqlite3`，浏览器偏好和视图状态仍作为本地 UI 状态保存。
+共享包建立了命令和 client 的边界、纯任务与项目规则，以及基于 SQLite 的本地仓库，包括迁移、旧版数据导入、outbox 和 tombstone。离线同步引擎提供 HTTP 推送/拉取、重试调度、有序的远端变更、持久化拉取游标和同步状态控制。跨设备同步仍需要托管 API 和 PostgreSQL schema。Web 版本使用浏览器 `localStorage`，MyGo 桌面版通过类型化的宿主桥连接 SQLite。桌面工作区存放在系统用户配置目录下的 `Moss MyGo/workspace.sqlite3`，设备偏好保存在同一配置目录中。

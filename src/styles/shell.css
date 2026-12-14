@@ -27,9 +27,11 @@
   position: relative;
   z-index: 10;
   -webkit-app-region: drag;
+  --app-region: drag;
 }
 .appbar :is(button, a, input, select, textarea) {
   -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 .appbar-side {
   width: var(--side-w);

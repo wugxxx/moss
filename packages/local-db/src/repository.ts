@@ -1,4 +1,3 @@
-import type { DatabaseSync } from 'node:sqlite';
 import type {
   Activity,
   CalendarEvent,
@@ -19,7 +18,7 @@ import type {
 import type { CommandReceipt, WorkspaceCommitContext, WorkspaceRepository } from '@moss/application';
 import type { SyncChange, SyncEntityKind, SyncWorkspaceValue } from '@moss/sync-core';
 import { normalizeSnapshot, parseRow } from './snapshot.js';
-import { transaction } from './sql.js';
+import { transaction, type SqlDatabase } from './sql.js';
 
 interface WorkspaceRow {
   id: string;
@@ -63,7 +62,7 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
   private readonly clock: Clock;
 
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SqlDatabase,
     { workspaceId = 'local', clock = wallClock }: SqliteWorkspaceRepositoryOptions = {},
   ) {
     this.workspaceId = workspaceId;

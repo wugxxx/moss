@@ -1,0 +1,17 @@
+{
+  "name": "Moss",
+  "slug": "moss",
+  "identifier": "com.moss.workspace.mygo",
+  "version": "1.0.0",
+  "icon": "service/dist/icon.png",
+  "devUrl": "http://localhost:8080",
+  "devCommand": "npm --prefix ../.. run dev",
+  "buildCommand": "npm --prefix ../.. run build",
+  "frontendDist": "../../dist",
+  "out": "build",
+  "resources": ["../../public/trayTemplate.png", "../../public/trayTemplate@2x.png", "../../public/trayTemplate@3x.png"],
+  "macos": {
+    "signingIdentity": "-",
+    "minimumSystemVersion": "12.0"
+  }
+}
