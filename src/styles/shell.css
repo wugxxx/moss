@@ -270,6 +270,7 @@ svg.logo {
   font-size: var(--fs);
   font-weight: 450;
   text-align: left;
+  cursor: pointer;
   transition:
     background var(--dur),
     color var(--dur);
