@@ -1,6 +1,6 @@
 # MyGo Migration Plan
 
-Status: In progress
+Status: In progress (MyGo-only; ad-hoc macOS distribution)
 Date: 2026-12-11
 Branch: `feat/mygo-migration`
 
@@ -9,8 +9,8 @@ Branch: `feat/mygo-migration`
 Replace Electron as the desktop host with MyGo while retaining the Vite renderer,
 TypeScript contracts, domain rules, application logic, sync protocol, and web
 build. Keep offline-first behavior, tray workflows, local SQLite data, and
-attachments. Electron remains available during the migration and rollback
-window.
+attachments. Electron is no longer a runtime or release target; only one-way
+import of an existing legacy Moss profile remains.
 
 The initial rollout targets macOS arm64. Add Windows and Linux as release
 targets only after their native WebView and tray requirements have been tested.
@@ -42,7 +42,7 @@ arbitrary shell APIs. Host calls remain narrow, validated business operations.
 - Prove SQLite transaction rollback, connection ownership, and concurrent
   main-window/tray access using disposable fixture data.
 - Record clean-build instructions, runtime versions, bundle size, and startup
-  time. Keep Electron and web scripts usable.
+  time. Keep the web scripts usable.
 
 Exit gate: a clean checkout can reproduce the app. With the main window closed
 and networking disabled, the tray can read and complete a task, and the main
@@ -64,9 +64,9 @@ documented with a viable adapter decision before phase 1.
   tests for host calls and event delivery where existing tests do not cover it.
 
 Exit gate: old database fixtures and command sequences produce equivalent
-results under Electron and MyGo. Entity writes and outbox inserts are atomic.
-Remote changes and sync cursors remain atomic. Reopen, reload, and concurrent
-window/tray operations preserve committed results.
+results under MyGo. Entity writes and outbox inserts are atomic. Remote changes
+and sync cursors remain atomic. Reopen, reload, and concurrent window/tray
+operations preserve committed results.
 
 ### 2. Files, sync, and user-data migration — 7–10 person-days
 
@@ -81,32 +81,27 @@ window/tray operations preserve committed results.
   outbox, cursor, tombstones, device identity, and settings.
 - Make migration idempotent and recoverable after interruption. Keep a verified
   backup and expose actionable recovery errors.
-- Define rollback behavior for data created after migration. Use a compatible
-  shared data layout during the rollback window or provide and test a reverse
-  migration before enabling writes in the new format.
 
 Exit gate: upgrade a copy of a real-version database, work offline, create and
 edit tasks, add and open attachments, queue sync, force quit at migration and
-write boundaries, restart, and exercise rollback to Electron. Compare logical
-workspace exports, attachment hashes, and sync state. Original user data must
-remain recoverable throughout.
+write boundaries, and restart. Compare logical workspace exports, attachment
+hashes, and sync state. Original user data must remain recoverable throughout.
 
 ### 3. Packaging, release, and staged rollout — 6–9 person-days
 
-- Add reproducible MyGo build jobs and artifact retention. Keep web and
-  Electron build paths available through the rollback window.
-- Configure macOS signing/notarization and verify install, launch, upgrade,
-  uninstall, and reinstall on a clean machine.
+- Add reproducible MyGo build jobs and artifact retention.
+- Package macOS builds with ad-hoc signing and verify install, launch, upgrade,
+  uninstall, and reinstall on a clean machine with documented Gatekeeper
+  approval.
 - Run internal dogfood with representative workspace sizes, then staged
   distribution with crash and migration feedback collection.
-- Publish the rollback artifact and operator steps alongside each rollout.
 - Validate Windows WebView2, installer behavior, tray behavior, and Linux
   WebKitGTK/tray/dependency behavior before declaring those platforms
   supported.
 
-Exit gate: clean-machine install and upgrade pass, signing is valid, rollback is
-rehearsed, data-loss defects are zero, all supported platform gates pass, and
-full-package size/startup measurements meet the agreed release targets.
+Exit gate: clean-machine install and upgrade pass, data-loss defects are zero,
+all supported platform gates pass, and full-package size/startup measurements
+meet the agreed release targets.
 
 ## Cross-cutting acceptance
 
@@ -123,8 +118,7 @@ full-package size/startup measurements meet the agreed release targets.
 - Test large attachments and event bursts for memory growth and UI
   responsiveness. Avoid moving large byte arrays through a bridge without
   measurement.
-- Preserve the web renderer and Electron rollback path until the release
-  rollback window closes.
+- Preserve the web renderer.
 
 ## Risks and decision gates
 
@@ -134,13 +128,13 @@ full-package size/startup measurements meet the agreed release targets.
   suitable long-lived service. Prove ownership, locking, transactions, and
   concurrency in phase 0. If the SQLite plugin cannot provide the required
   semantics, use a host-owned connection behind the same async interface.
-- **Rollback data compatibility:** migration backups alone do not include
-  writes made after cutover. Validate reverse compatibility before rollout.
 - **Host behavior differences:** tray flyout dismissal, focus, window state,
   keyboard handling, CJK input, drag/drop, and WebView rendering need platform
   testing.
-- **Distribution credentials:** signing/notarization identities and update
-  signing keys must be provisioned and backed up before release automation.
+- **Distribution friction:** macOS packages are ad-hoc signed by decision, so
+  other Macs require manual Gatekeeper approval. If frictionless public
+  distribution is required later, Apple Developer Program enrollment becomes
+  necessary.
 - **Runtime dependencies:** validate WebView2 and WebKitGTK availability and
   user-facing failure behavior on supported systems.
 
@@ -160,11 +154,11 @@ the journal, backup, stage, and destination for an operator.
 Every bound host method now validates its calling page. Attachment and window
 methods reject calls without an application page, and tray resize and hide
 accept only the tray flyout page. The renderer can call `attachments.cleanup`
-through the same narrow bridge as Electron.
+through the same narrow desktop bridge.
 
-The local macOS arm64 package passed the packaged WebView smoke test and an
-Electron-compatible SQLite upgrade and rollback with temporary data. The
-test verifies task completion from the tray with the main window closed,
+The local macOS arm64 package passed the packaged WebView smoke test and a
+one-way legacy profile upgrade with temporary data. The test verifies task
+completion from the tray with the main window closed,
 attachment bytes and cleanup, caller guards, device ID, preferences and
 pending sync commands. It also covers opening a task from the tray, the
 renderer's export download and import file primitives, a forced quit followed
@@ -184,13 +178,11 @@ uploads, and invalid file names.
 Measured on this machine: `Moss.app` 39.8 MB, DMG 16.4 MB, and 1.3–1.6 s from
 launch to the end of the full desktop smoke on a migrated profile.
 
-The Electron rollback path was rehearsed end to end: `npm run pack:electron`
-builds the compatibility app, `--rollback-to-electron` publishes the MyGo data
-back, and the packaged Electron app then opens that profile with no errors,
-the same device ID, all tasks, and a `device-state.restore.json` carrying the
-device preferences.
+The Electron host, compatibility package, and rollback command were removed.
+One-way import of an existing legacy Moss profile remains so old workspaces
+can be upgraded without the removed host.
 
 Windows amd64 and Linux amd64 compile. Linux packaging produced a Debian
 package and compressed archive. Windows and Linux acceptance is deferred.
-The macOS package is ad hoc signed. Developer ID signing, notarization and
-rollout remain open.
+The macOS package is ad-hoc signed by decision. Developer ID signing and
+notarization are out of scope; staged rollout remains open.

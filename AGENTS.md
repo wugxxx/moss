@@ -4,9 +4,9 @@
 
 - `src/` contains the Vite renderer: `shell/` owns rendering and routing, `pages/` and `views/` compose screens, `actions/` handles interactions, and `styles/` follows the cascade imported by `styles/index.css`.
 - `packages/` contains strict TypeScript workspace packages: `contracts`, `domain`, `application`, `client`, `local-db`, `sync-core`, and `test-fixtures`.
-- `apps/desktop/` contains the Electron main process, preload bridge, and packaging setup.
+- `apps/mygo/` contains the Go desktop host, preload bridge, workspace runtime, profile migration, and packaging setup.
 - `tests/` mirrors the package areas; `docs/`, `public/`, and `build/` hold documentation and static assets.
-- Dependencies point inward. Do not import `local-db` or Electron APIs from renderer code.
+- Dependencies point inward. Do not import `local-db` from renderer code; desktop capabilities cross the narrow `window.mossDesktop` bridge only.
 
 ## Build, Test, and Development Commands
 
@@ -14,11 +14,12 @@ Node.js 24 or newer is required.
 
 - `npm install` installs root and workspace dependencies.
 - `npm run dev` starts the web app at `http://localhost:8080`.
-- `npm run dev:desktop` runs the renderer with the Electron shell.
+- `npm run dev:desktop` runs the renderer with the MyGo shell.
 - `npm run build` creates the production web build in `dist/`.
 - `npm test` runs the Vitest suite; `npm run typecheck` checks strict TypeScript packages.
+- `npm run test:mygo` runs the Go and workspace-service tests.
 - `npm run lint`, `npm run format:check`, and `npm run format` run ESLint and Prettier.
-- `npm run pack` and `npm run dist` create desktop artifacts in `release/`.
+- `npm run pack` and `npm run dist` create desktop artifacts under `apps/mygo/build/`.
 
 ## Coding Style & Naming Conventions
 

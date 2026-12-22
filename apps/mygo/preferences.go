@@ -48,25 +48,19 @@ func readDeviceState(root string) (deviceState, bool, error) {
 	return state, found && state.Prefs != nil, err
 }
 
-func transferDeviceState(source, destination string, replace bool) error {
+func transferDeviceState(source, destination string) error {
 	if source == "" || destination == "" {
 		return nil
 	}
-	if !replace {
-		_, found, err := readDeviceState(destination)
-		if err != nil || found {
-			return err
-		}
+	_, found, err := readDeviceState(destination)
+	if err != nil || found {
+		return err
 	}
 	state, found, err := readDeviceState(source)
 	if err != nil || !found {
 		return err
 	}
-	target := deviceStateFile
-	if replace {
-		target = "device-state.restore.json"
-	}
-	return writeJSONAtomic(filepath.Join(destination, target), state)
+	return writeJSONAtomic(filepath.Join(destination, deviceStateFile), state)
 }
 
 func deviceStatePreload(root string) string {

@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
-import electron from 'vite-plugin-electron/simple';
 import { lucideSubset } from './scripts/lucide-subset.mjs';
 
 const workspaceAliases = {
@@ -30,43 +29,16 @@ function cspMeta() {
   };
 }
 
-export default defineConfig(({ mode }) => {
-  const desktop = mode === 'desktop';
-  return {
-    plugins: [
-      cspMeta(),
-      lucideSubset(),
-      ...(desktop
-        ? [
-            electron({
-              main: {
-                entry: 'apps/desktop/src/main.ts',
-                vite: {
-                  resolve: { alias: workspaceAliases },
-                },
-                onstart({ startup }) {
-                  void startup(['.', ...(process.env.ELECTRON_EXTRA_LAUNCH_ARGS?.split(' ').filter(Boolean) ?? [])]);
-                },
-              },
-              preload: {
-                input: 'apps/desktop/src/preload.ts',
-                vite: {
-                  resolve: { alias: workspaceAliases },
-                },
-              },
-            }),
-          ]
-        : []),
-    ],
-    resolve: { alias: workspaceAliases },
-    build: {
-      rollupOptions: {
-        input: {
-          main: fileURLToPath(new URL('./index.html', import.meta.url)),
-          tray: fileURLToPath(new URL('./tray.html', import.meta.url)),
-        },
+export default defineConfig({
+  plugins: [cspMeta(), lucideSubset()],
+  resolve: { alias: workspaceAliases },
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        tray: fileURLToPath(new URL('./tray.html', import.meta.url)),
       },
     },
-    server: { port: 8080 },
-  };
+  },
+  server: { port: 8080 },
 });
