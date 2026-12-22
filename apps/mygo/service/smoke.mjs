@@ -1,24 +1,23 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
-import { TextEncoder } from 'node:util';
 import { openDatabase, createSqliteWorkspace } from '@moss/local-db';
 import { commandContext } from '@moss/client';
 import { seed } from '../../../src/data/seed.js';
-import { AttachmentStore } from '../../desktop/src/attachment-store.ts';
 
 const root = await mkdtemp(join(tmpdir(), 'moss-mygo-smoke-'));
-const electron = join(root, 'electron');
-const database = join(electron, 'workspace.sqlite3');
+const legacy = join(root, 'legacy');
+const database = join(legacy, 'workspace.sqlite3');
 const executable = resolve(process.argv[2] ?? 'apps/mygo/build/darwin-arm64/Moss.app/Contents/MacOS/Moss');
 const env = {
   ...process.env,
-  MOSS_ELECTRON_USER_DATA: electron,
+  MOSS_LEGACY_USER_DATA: legacy,
   MOSS_MYGO_DATA_DIR: join(root, 'mygo'),
   MOSS_SYNC_URL: '',
   MOSS_MYGO_SMOKE: '1',
@@ -45,47 +44,58 @@ try {
   const db = openDatabase({ path: database });
   const workspace = createSqliteWorkspace(db, { initialSnapshot: seed() });
   const context = () => commandContext('local', 'm1', workspace.deviceId);
-  const project = await workspace.client.execute({ ...context(), type: 'project.create', payload: { name: 'Electron project' } });
+  const project = await workspace.client.execute({ ...context(), type: 'project.create', payload: { name: 'Legacy project' } });
   assert.equal(project.ok, true);
   const bytes = new Uint8Array([4, 5, 6]);
-  const attachments = new AttachmentStore({ rootDirectory: join(electron, 'attachments') });
-  const file = await attachments.save({ name: 'electron.txt', contentType: 'text/plain', bytes });
+  const attachmentDirectory = randomUUID();
+  const attachmentName = `${randomUUID()}.txt`;
+  const storageKey = `attachments/${attachmentDirectory}/${attachmentName}`;
+  const attachmentPath = join(legacy, 'attachments', attachmentDirectory, attachmentName);
+  await mkdir(join(legacy, 'attachments', attachmentDirectory), { recursive: true });
+  await writeFile(attachmentPath, bytes);
+  const file = {
+    storageKey,
+    name: 'legacy.txt',
+    contentType: 'text/plain',
+    byteSize: bytes.byteLength,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+  };
   const task = await workspace.client.execute({
     ...context(),
     type: 'task.create',
     payload: {
-      title: 'Electron task',
+      title: 'Legacy task',
       projectId: project.affected.ids[0],
       due: localDay(),
-      attachments: [{ ...file, id: 'electron-attachment', type: 'other', size: '3 B', by: 'm1', at: Date.now() }],
+      attachments: [{ ...file, id: 'legacy-attachment', type: 'other', size: '3 B', by: 'm1', at: Date.now() }],
     },
   });
   assert.equal(task.ok, true, task.error?.message);
   db.close();
-  await writeFile(join(electron, 'device-state.json'), JSON.stringify({ prefs: { language: 'en' }, views: {}, collapsed: true }));
+  await writeFile(join(legacy, 'device-state.json'), JSON.stringify({ prefs: { language: 'en' }, views: {}, collapsed: true }));
 
   const initialSmoke = run();
   assert.match(initialSmoke, /desktop smoke passed/);
   process.stdout.write(initialSmoke);
 
   const restartRoot = join(root, 'restart');
-  const restartElectron = join(restartRoot, 'electron');
+  const restartLegacy = join(restartRoot, 'legacy');
   const restartMygo = join(restartRoot, 'mygo');
-  await mkdir(restartElectron, { recursive: true });
-  const restartDb = openDatabase({ path: join(restartElectron, 'workspace.sqlite3') });
+  await mkdir(restartLegacy, { recursive: true });
+  const restartDb = openDatabase({ path: join(restartLegacy, 'workspace.sqlite3') });
   const restartWorkspace = createSqliteWorkspace(restartDb, { initialSnapshot: seed() });
   const restartContext = () => commandContext('local', 'm1', restartWorkspace.deviceId);
-  const restartProject = await restartWorkspace.client.execute({ ...restartContext(), type: 'project.create', payload: { name: 'Restart Electron project' } });
+  const restartProject = await restartWorkspace.client.execute({ ...restartContext(), type: 'project.create', payload: { name: 'Restart legacy project' } });
   assert.equal(restartProject.ok, true);
   const restartTask = await restartWorkspace.client.execute({
     ...restartContext(),
     type: 'task.create',
-    payload: { title: 'Electron task', projectId: restartProject.affected.ids[0], due: localDay() },
+    payload: { title: 'Legacy task', projectId: restartProject.affected.ids[0], due: localDay() },
   });
   assert.equal(restartTask.ok, true, restartTask.error?.message);
   restartDb.close();
   const hold = spawn(executable, [], {
-    env: { ...env, MOSS_ELECTRON_USER_DATA: restartElectron, MOSS_MYGO_DATA_DIR: restartMygo, MOSS_MYGO_SMOKE_HOLD: '1' },
+    env: { ...env, MOSS_LEGACY_USER_DATA: restartLegacy, MOSS_MYGO_DATA_DIR: restartMygo, MOSS_MYGO_SMOKE_HOLD: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const exitPromise = once(hold, 'exit');
@@ -129,7 +139,7 @@ try {
 
   const restarted = runWithEnv({
     ...env,
-    MOSS_ELECTRON_USER_DATA: restartElectron,
+    MOSS_LEGACY_USER_DATA: restartLegacy,
     MOSS_MYGO_DATA_DIR: restartMygo,
     MOSS_MYGO_SMOKE_HOLD: '0',
   });
@@ -145,36 +155,7 @@ try {
     recoveredDb.close();
   }
 
-  assert.match(run('--rollback-to-electron'), /ready to reopen in Electron/);
-
-  const mygoDb = openDatabase({ path: join(root, 'mygo', 'workspace.sqlite3') });
-  let pendingBeforeRollback;
-  try {
-    pendingBeforeRollback = createSqliteWorkspace(mygoDb).client.getSyncStatus().pending;
-  } finally {
-    mygoDb.close();
-  }
-  assert.ok(pendingBeforeRollback > 0, 'the MyGo profile has no pending sync commands to roll back');
-
-  const restoredDb = openDatabase({ path: database });
-  try {
-    const restored = createSqliteWorkspace(restoredDb);
-    assert.equal(restored.deviceId, workspace.deviceId);
-    const snapshot = restored.client.snapshot();
-    assert(snapshot.tasks.some(item => item.title === 'Electron task'));
-    assert(snapshot.tasks.some(item => item.title === 'WebView smoke task' && item.status === 'done'));
-    assert.equal(restored.client.getSyncStatus().pending, pendingBeforeRollback);
-    const dropped = snapshot.files.find(item => item.name === 'mygo-smoke-drag.txt');
-    assert.ok(dropped, 'rollback lost the dragged file record');
-    assert.deepEqual(await attachments.read(dropped.storageKey), new TextEncoder().encode('mygo drag and drop smoke'));
-  } finally {
-    restoredDb.close();
-  }
-  assert.deepEqual(await attachments.read(file.storageKey), bytes);
-  const preferences = JSON.parse(await readFile(join(electron, 'device-state.restore.json'), 'utf8'));
-  assert.equal(preferences.prefs.language, 'en');
-  assert.equal(preferences.collapsed, true);
-  process.stdout.write('Packaged MyGo smoke, Electron upgrade and rollback passed.\n');
+  process.stdout.write('Packaged MyGo smoke and legacy profile upgrade passed.\n');
 } finally {
   await rm(root, { recursive: true, force: true });
 }

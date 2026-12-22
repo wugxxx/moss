@@ -14,7 +14,7 @@ import (
 )
 
 func smokeDesktop() {
-	if os.Getenv("MOSS_MYGO_DATA_DIR") == "" || os.Getenv("MOSS_ELECTRON_USER_DATA") == "" {
+	if os.Getenv("MOSS_MYGO_DATA_DIR") == "" || os.Getenv("MOSS_LEGACY_USER_DATA") == "" {
 		log.Fatal("desktop smoke requires explicit disposable profile directories")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

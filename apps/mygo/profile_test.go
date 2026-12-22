@@ -91,9 +91,6 @@ func TestProfileLockRejectsConcurrentOwner(t *testing.T) {
 	if _, err := OpenMyGoProfile(context.Background(), ProfileOptions{MyGoUserData: mygoRoot}); !errors.Is(err, ErrProfileInUse) {
 		t.Fatalf("second open error = %v, want ErrProfileInUse", err)
 	}
-	if _, err := RollbackMyGoProfile(context.Background(), ProfileOptions{ElectronUserData: filepath.Join(t.TempDir(), "electron"), MyGoUserData: mygoRoot}); !errors.Is(err, ErrProfileInUse) {
-		t.Fatalf("rollback while leased error = %v, want ErrProfileInUse", err)
-	}
 	if err := lease.Close(); err != nil {
 		t.Fatalf("close profile: %v", err)
 	}
@@ -132,71 +129,6 @@ func TestProfileLeaseExcludesElectronWritesUntilClose(t *testing.T) {
 		t.Fatalf("Electron write after close: %v", err)
 	}
 	assertProfileTestValues(t, electronDatabase, []string{"electron", "after-close"})
-}
-
-func TestProfileRollbackPublishesLatestMyGoData(t *testing.T) {
-	root := t.TempDir()
-	electronRoot := filepath.Join(root, "electron")
-	mygoRoot := filepath.Join(root, "mygo")
-	electronDatabase := filepath.Join(electronRoot, profileDatabaseName)
-	createProfileTestDatabase(t, electronDatabase, []string{"electron"}, nil)
-
-	lease, err := OpenMyGoProfile(context.Background(), ProfileOptions{ElectronUserData: electronRoot, MyGoUserData: mygoRoot})
-	if err != nil {
-		t.Fatalf("open profile: %v", err)
-	}
-	appendProfileTestValue(t, lease.DatabasePath(), "mygo")
-	if err := lease.Close(); err != nil {
-		t.Fatalf("close profile: %v", err)
-	}
-
-	result, err := RollbackMyGoProfile(context.Background(), ProfileOptions{ElectronUserData: electronRoot, MyGoUserData: mygoRoot})
-	if err != nil {
-		t.Fatalf("rollback profile: %v", err)
-	}
-	if result.AlreadyCurrent || result.DatabasePath != electronDatabase {
-		t.Fatalf("unexpected rollback result: %#v", result)
-	}
-	assertProfileTestValues(t, electronDatabase, []string{"electron", "mygo"})
-	assertProfileTestValues(t, filepath.Join(mygoRoot, profileDatabaseName), []string{"electron", "mygo"})
-	if result.BackupPath == "" {
-		t.Fatal("rollback did not record a backup")
-	}
-	assertProfileTestValues(t, filepath.Join(result.BackupPath, profileDatabaseName), []string{"electron", "mygo"})
-
-	appendProfileTestValue(t, electronDatabase, "electron-again")
-	reopened, err := OpenMyGoProfile(context.Background(), ProfileOptions{ElectronUserData: electronRoot, MyGoUserData: mygoRoot})
-	if err != nil {
-		t.Fatalf("reopen after rollback: %v", err)
-	}
-	assertProfileTestValues(t, reopened.DatabasePath(), []string{"electron", "mygo", "electron-again"})
-	if err := reopened.Close(); err != nil {
-		t.Fatalf("close reopened profile: %v", err)
-	}
-}
-
-func TestProfileRollbackDoesNotOverwriteNewerElectronData(t *testing.T) {
-	root := t.TempDir()
-	electronRoot := filepath.Join(root, "electron")
-	mygoRoot := filepath.Join(root, "mygo")
-	electronDatabase := filepath.Join(electronRoot, profileDatabaseName)
-	createProfileTestDatabase(t, electronDatabase, []string{"electron"}, nil)
-
-	lease, err := OpenMyGoProfile(context.Background(), ProfileOptions{ElectronUserData: electronRoot, MyGoUserData: mygoRoot})
-	if err != nil {
-		t.Fatalf("open profile: %v", err)
-	}
-	appendProfileTestValue(t, lease.DatabasePath(), "mygo")
-	if err := lease.Close(); err != nil {
-		t.Fatalf("close profile: %v", err)
-	}
-	appendProfileTestValue(t, electronDatabase, "electron-newer")
-
-	if _, err := RollbackMyGoProfile(context.Background(), ProfileOptions{ElectronUserData: electronRoot, MyGoUserData: mygoRoot}); !errors.Is(err, ErrProfileChanged) {
-		t.Fatalf("rollback error = %v, want ErrProfileChanged", err)
-	}
-	assertProfileTestValues(t, electronDatabase, []string{"electron", "electron-newer"})
-	assertProfileTestValues(t, filepath.Join(mygoRoot, profileDatabaseName), []string{"electron", "mygo"})
 }
 
 func TestProfileValidationRejectsAttachmentChecksumMismatch(t *testing.T) {

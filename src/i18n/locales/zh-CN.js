@@ -537,13 +537,11 @@ export default {
     pendingCount: { one: '{count} 项待处理', other: '{count} 项待处理' },
     desktopStorageDetail: '基于 SQLite 的本地工作区，支持本地附件托管。',
     browserStorageDetail: '基于浏览器 localStorage，仅记录附件元数据。',
-    electronDetail: '基于精简 Preload 桥接的 Electron 客户端。',
     mygoDetail: '使用系统 WebView 的 MyGo 桌面客户端。',
     desktopShellDetail: '同一套前端界面可无缝运行于桌面客户端容器内。',
     browser: '浏览器模式',
     web: 'Web 端',
     sqlite: 'SQLite',
-    electron: 'Electron',
     mygo: 'MyGo',
   },
   palette: {

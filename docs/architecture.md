@@ -8,16 +8,17 @@ Date: 2026-10-27
 
 Moss will be a local-first desktop application with optional cloud sync.
 
-- The desktop shell is MyGo (`github.com/egoist/mygo`). Electron remains as a
-  rollback host during the migration window.
-- The shell is only the host adapter, so MyGo and Electron stay replaceable
-  without rewriting UI or domain code. See
-  [the MyGo migration plan](mygo-migration-plan.md).
+- The desktop shell is MyGo (`github.com/egoist/mygo`). Electron is no longer
+  part of the runtime or release path; only one-way import of existing legacy
+  profile data remains.
+- The shell is only the host adapter, so desktop runtime changes do not require
+  rewriting UI or domain code. See [the MyGo migration plan](mygo-migration-plan.md).
 - Local SQLite is the source of truth for desktop business data.
 - Core desktop features work with no account and no network.
 - Cloud sync uses a Node.js API and PostgreSQL.
 - The web build remains supported and uses the HTTP adapter.
-- UI, domain rules, and command contracts are shared across shells.
+- UI, domain rules, and command contracts are shared by the web and desktop
+  clients.
 - Desktop and cloud adapters are replaceable implementation details.
 - The first release does not need real-time collaboration or CRDT.
 - Outbox, stable IDs, revisions, and tombstones are built into the first
@@ -76,7 +77,6 @@ package manager because the project already uses npm.
 apps/
   web/                   Vite UI used by web and desktop
   mygo/                  MyGo host, profile migration, packaging
-  desktop/               Electron main process, preload, packaging (rollback)
 services/
   api/                   Fastify API, authentication, sync endpoints
 packages/
@@ -89,7 +89,7 @@ packages/
   test-fixtures/         Shared fixtures and conformance cases
 ```
 
-`apps/web` owns the UI. `apps/desktop` packages the built renderer and supplies
+`apps/web` owns the UI. `apps/mygo` packages the built renderer and supplies
 the desktop adapter through preload.
 
 New platform, domain, application, contract, and sync code uses strict
@@ -109,7 +109,6 @@ packages/local-db/      implemented: SQLite schema, repository, import, and outb
 packages/sync-core/     implemented: protocol validation, push/pull runner, retry scheduling
 apps/web/               planned extraction; current app remains at repository root
 apps/mygo/              implemented MyGo host, workspace runtime, profile migration, and packaging
-apps/desktop/           implemented Electron main process, preload bridge, and packaging (rollback host)
 services/api/           planned: hosted sync service and PostgreSQL schema
 ```
 
@@ -125,14 +124,14 @@ UI / desktop host / API transport
        domain        contracts
 ```
 
-- `domain` has no browser, Electron, Node, SQL, or network imports.
+- `domain` has no browser, Node, SQL, or network imports.
 - `contracts` contains serializable schemas and types only.
 - `application` depends on `domain` and `contracts`, not SQLite or HTTP.
 - Storage and platform capabilities are interfaces implemented by adapters.
-- `apps/web` and `apps/desktop` do not import each other.
+- Renderer code never imports `apps/mygo` or host APIs.
 - `packages/local-db` is never imported by browser renderer code.
-- `createSqliteWorkspace` is the desktop main-process composition root. It
-  constructs the repository and client; only the client contract crosses IPC.
+- The MyGo host runs the TypeScript workspace service over its host-owned
+  SQLite connection; only the client contract crosses the host bridge.
 - Local and cloud command handlers pass the same conformance tests.
 
 This is the primary migration goal. It lets the desktop host change without
@@ -279,7 +278,7 @@ The renderer stays synchronous. Async loading updates the cache, then calls
 ## Local SQLite design
 
 The workspace repository runs against a synchronous `SqlDatabase` port. The
-Electron host supplies Node's built-in `node:sqlite`; the MyGo host supplies a
+Node.js test adapter uses built-in `node:sqlite`; the MyGo host supplies a
 single host-owned connection from `modernc.org/sqlite`. Both run in WAL mode
 with the same pragmas, so only the adapter changes:
 
@@ -292,8 +291,7 @@ PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
 ```
 
-The database lives in the active host's user-data directory: Electron
-`app.getPath("userData")` or the MyGo profile directory.
+The database lives in the MyGo profile directory.
 
 Core tables:
 
@@ -537,8 +535,8 @@ interface Platform {
 }
 ```
 
-MyGo and Electron implement this interface and the workspace adapter without
-changing UI code.
+MyGo implements this interface and the workspace adapter without changing UI
+code.
 
 ## Web client
 
@@ -569,9 +567,8 @@ by the application layer, not a raw SQLite file.
 - SQLite integration tests using a temporary database.
 - Sync conformance tests shared by local and server handlers.
 - HTTP API tests with PostgreSQL.
-- Electron tests for preload isolation and offline startup.
-- MyGo tests for profile migration, rollback, attachment limits, workspace
-  atomicity, and a packaged end-to-end desktop smoke.
+- MyGo tests for legacy profile migration, attachment limits, workspace
+  atomicity, caller guards, and a packaged end-to-end desktop smoke.
 - Playwright tests for create, edit, move, delete, restart, and offline reopen.
 - Two-client sync tests for duplicate commands, tombstones, and conflicts.
 
@@ -611,7 +608,6 @@ to SQLite through the desktop adapter.
 - [x] Store data under userData.
 - [x] Add local backup and restore.
 - [x] Implement local file attachments.
-- [x] Keep the Electron shell as a rollback path.
 
 Exit gate: the packaged app starts and remains usable with networking disabled.
 
@@ -632,7 +628,7 @@ silent data loss.
 
 ### Milestone 5: Product hardening
 
-- Code signing, notarization, and automatic updates.
+- Ad-hoc signed macOS distribution and automatic updates.
 - Database backup before upgrade.
 - Crash reporting with user consent.
 - Performance work for larger workspaces.
@@ -654,9 +650,9 @@ The main cost is an intentional refactor of the synchronous data path. UI
 actions become async at the application boundary, and business data moves from
 whole-workspace snapshots to entity commands.
 
-The payoff is that MyGo and Electron remain replaceable hosts. They differ in
-IPC, language, packaging, and platform integration, but UI, contracts, domain
-rules, and sync protocol do not need to be rewritten.
+The payoff is that the MyGo host stays isolated from the UI, contracts, domain
+rules, and sync protocol, so host packaging and platform integration can
+change without rewriting product behavior.
 
 The architecture does not promise zero-cost shell replacement. It promises a
 stable boundary around the parts that should survive replacement.

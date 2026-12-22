@@ -80,7 +80,6 @@
   });
 
   const bridge = Object.freeze({
-    runtime: 'mygo',
     saveDeviceState: json => {
       void call('DevicePreferences.Save', json).catch(error => console.warn('Failed to save device preferences', error));
     },

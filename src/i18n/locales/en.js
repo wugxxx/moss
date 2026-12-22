@@ -538,13 +538,11 @@ export default {
     pendingCount: { one: '{count} pending', other: '{count} pending' },
     desktopStorageDetail: 'SQLite workspace with managed local attachments.',
     browserStorageDetail: 'Browser localStorage with metadata-only attachments.',
-    electronDetail: 'Electron host with a narrow preload bridge.',
     mygoDetail: 'MyGo desktop client using your system WebView.',
     desktopShellDetail: 'The same renderer can run inside the desktop shell.',
     browser: 'Browser',
     web: 'Web',
     sqlite: 'SQLite',
-    electron: 'Electron',
     mygo: 'MyGo',
   },
   palette: {

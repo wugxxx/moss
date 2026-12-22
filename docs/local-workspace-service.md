@@ -7,8 +7,9 @@ or arbitrary shell access.
 ## Layers
 
 1. `SqlDatabase` is a synchronous SQLite port with `exec`, `prepare`, transaction
-   state, and `close`. `NodeSqliteDatabase` is the Electron adapter. The only
-   `node:sqlite` import in `packages/local-db` is `node-sqlite.ts`.
+   state, and `close`. `NodeSqliteDatabase` is the Node.js adapter used by
+   tests and local tooling. The only `node:sqlite` import in
+   `packages/local-db` is `node-sqlite.ts`.
 2. `SqliteWorkspaceRepository`, schema migrations, outbox rules, sync, and
    `WorkspaceApplication` remain the same TypeScript implementation.
 3. `SqliteWorkspaceService` serializes host requests and exposes only:

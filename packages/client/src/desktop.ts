@@ -15,7 +15,6 @@ export interface DesktopWorkspaceBridge {
 }
 
 export interface DesktopAppBridge extends DesktopWorkspaceBridge {
-  runtime?: 'mygo';
   saveDeviceState?(json: string): void;
   platform: string;
   attachments: AttachmentStorage;

@@ -65,7 +65,6 @@ export function pageSettings() {
 }
 
 export function settingsBody(sec) {
-  const shell = window.mossDesktop?.runtime === 'mygo' ? 'mygo' : 'electron';
   if (sec === 'data') return dataSettings();
   const P = S.prefs;
   const d = D();
@@ -253,7 +252,7 @@ export function settingsBody(sec) {
         `<div class="sblock" style="margin-top:0"><h2>Moss</h2>
         ${srow(t('settings.version'), t('settings.localDesktopBuild'), `<span class="mono muted">${esc(version)}</span>`)}
         ${srow(t('settings.storage'), window.mossDesktop ? t('settings.desktopStorageDetail') : t('settings.browserStorageDetail'), `<span class="badge">${ic('database', 11)}${window.mossDesktop ? t('settings.sqlite') : t('settings.browser')}</span>`)}
-        ${srow(t('settings.desktopShell'), window.mossDesktop ? t(`settings.${shell}Detail`) : t('settings.desktopShellDetail'), `<span class="muted">${window.mossDesktop ? t(`settings.${shell}`) : t('settings.web')}</span>`)}
+        ${srow(t('settings.desktopShell'), window.mossDesktop ? t('settings.mygoDetail') : t('settings.desktopShellDetail'), `<span class="muted">${window.mossDesktop ? t('settings.mygo') : t('settings.web')}</span>`)}
         </div>
         <div class="alert info" style="margin-top:18px">${ic('info', 15)}<span>${t('settings.aboutInfo')}</span></div>`
       );

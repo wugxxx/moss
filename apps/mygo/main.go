@@ -55,17 +55,6 @@ func main() {
 		log.Fatal("MOSS_MYGO_DATA_DIR must be an absolute path")
 	}
 	mygo.App.SetPath(mygo.PathUserData, directory)
-	if len(os.Args) == 2 && os.Args[1] == "--rollback-to-electron" {
-		result, err := RollbackMyGoProfile(context.Background(), profileOptions())
-		if err != nil {
-			log.Fatal(err)
-		}
-		if err := transferDeviceState(userDataDirectory(), filepath.Dir(result.DatabasePath), true); err != nil {
-			log.Printf("restore desktop preferences: %v", err)
-		}
-		log.Print("Moss data is ready to reopen in Electron")
-		return
-	}
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
@@ -93,7 +82,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		if err := transferDeviceState(profileOptions().ElectronUserData, userDataDirectory(), false); err != nil {
+		if err := transferDeviceState(profileOptions().ElectronUserData, userDataDirectory()); err != nil {
 			log.Printf("import desktop preferences: %v", err)
 		}
 		preload = deviceStatePreload(userDataDirectory()) + preload
@@ -159,17 +148,17 @@ func validSyncURL(raw string) bool {
 }
 
 func profileOptions() ProfileOptions {
-	electronDirectory := os.Getenv("MOSS_ELECTRON_USER_DATA")
-	if electronDirectory == "" && os.Getenv("MOSS_MYGO_DATA_DIR") == "" && mygo.App.IsPackaged() {
+	legacyDirectory := os.Getenv("MOSS_LEGACY_USER_DATA")
+	if legacyDirectory == "" && os.Getenv("MOSS_MYGO_DATA_DIR") == "" && mygo.App.IsPackaged() {
 		if config, err := os.UserConfigDir(); err == nil {
 			candidate := filepath.Join(config, "Moss")
 			if info, err := os.Stat(filepath.Join(candidate, "workspace.sqlite3")); err == nil && info.Mode().IsRegular() {
-				electronDirectory = candidate
+				legacyDirectory = candidate
 			}
 		}
 	}
 	return ProfileOptions{
-		ElectronUserData: electronDirectory,
+		ElectronUserData: legacyDirectory,
 		MyGoUserData:     userDataDirectory(),
 	}
 }

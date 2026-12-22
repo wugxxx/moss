@@ -442,7 +442,7 @@ func ensureElectronOffline(root string) (bool, error) {
 		return checked, fmt.Errorf("check whether Electron is running: %w", err)
 	}
 	if running {
-		return checked, fmt.Errorf("%w: %s; quit Electron before upgrading or rolling back Moss data", ErrElectronRunning, evidence)
+		return checked, fmt.Errorf("%w: %s; quit Electron before importing Moss data", ErrElectronRunning, evidence)
 	}
 	return checked, nil
 }
@@ -855,7 +855,7 @@ func readProfileManifest(root string) (profileManifest, bool, error) {
 	if manifest.Version != profileManifestVersion {
 		return profileManifest{}, false, fmt.Errorf("unsupported profile manifest version %d", manifest.Version)
 	}
-	if manifest.Owner != "" && manifest.Owner != profileOwnerMyGo && manifest.Owner != profileOwnerElectron {
+	if manifest.Owner != "" && manifest.Owner != profileOwnerMyGo {
 		return profileManifest{}, false, fmt.Errorf("invalid profile owner %q", manifest.Owner)
 	}
 	return manifest, true, nil
@@ -1437,13 +1437,6 @@ func finishProfilePublication(journal profilePublishJournal, recordManifest bool
 	if recordManifest {
 		manifest := journal.Manifest
 		manifest.Version = profileManifestVersion
-		if manifest.Owner == profileOwnerElectron {
-			fingerprint, err := fingerprintProfile(journal.Destination)
-			if err != nil {
-				return fmt.Errorf("fingerprint recovered Electron profile: %w", err)
-			}
-			manifest.SourceFingerprint = fingerprint
-		}
 		manifest.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 		if err := writeProfileManifest(journal.MyGoRoot, manifest); err != nil {
 			return fmt.Errorf("save recovered profile manifest: %w", err)
