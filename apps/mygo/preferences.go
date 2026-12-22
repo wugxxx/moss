@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/egoist/mygo"
@@ -74,4 +75,40 @@ func deviceStatePreload(root string) string {
 	}
 	value, _ := json.Marshal(string(encoded))
 	return "try { if (!localStorage.getItem('moss.v2')) localStorage.setItem('moss.v2', " + string(value) + "); } catch {}\n"
+}
+
+func desktopLocale(value any) string {
+	language, ok := value.(string)
+	if !ok {
+		return ""
+	}
+	language = strings.ToLower(strings.TrimSpace(language))
+	switch {
+	case language == "zh" || strings.HasPrefix(language, "zh-"):
+		return "zh-CN"
+	case language == "en" || strings.HasPrefix(language, "en-"):
+		return "en"
+	default:
+		return ""
+	}
+}
+
+func storedDesktopLocale(root string) string {
+	state, found, err := readDeviceState(root)
+	if err != nil || !found {
+		return ""
+	}
+	return desktopLocale(state.Prefs["language"])
+}
+
+func trayLocale(root string) string {
+	if locale := storedDesktopLocale(root); locale != "" {
+		return locale
+	}
+	for _, tag := range mygo.App.PreferredLanguages() {
+		if locale := desktopLocale(tag); locale != "" {
+			return locale
+		}
+	}
+	return mygo.App.Locale()
 }

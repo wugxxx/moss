@@ -429,7 +429,7 @@ func trayIcon() ([]byte, error) {
 }
 
 func buildTrayMenu() *mygo.Menu {
-	zh := strings.HasPrefix(strings.ToLower(mygo.App.Locale()), "zh")
+	zh := strings.HasPrefix(strings.ToLower(trayLocale(userDataDirectory())), "zh")
 	text := func(en, cn string) string {
 		if zh {
 			return cn
@@ -491,7 +491,10 @@ func buildTrayMenu() *mygo.Menu {
 			},
 		}, mygo.Separator())
 	}
-	items = append(items, &mygo.MenuItem{Role: mygo.RoleQuit})
+	items = append(items, &mygo.MenuItem{
+		Label: text("Quit Moss", "退出 Moss"),
+		Role:  mygo.RoleQuit,
+	})
 	return mygo.NewMenu(items)
 }
 
