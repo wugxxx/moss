@@ -18,7 +18,7 @@
   display: none;
 }
 .appbar {
-  grid-column: 1 / -1;
+  grid-column: 1;
   grid-row: 1;
   height: var(--appbar-h);
   display: flex;
@@ -42,17 +42,11 @@
   gap: 4px;
   flex-shrink: 0;
 }
-.appbar-main {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0 10px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 :root[data-platform='darwin'] .appbar-side {
   padding-left: 92px;
+}
+.shell.collapsed .appbar {
+  grid-column: 1 / -1;
 }
 .shell.collapsed .appbar-side {
   width: auto;
@@ -78,42 +72,6 @@
 }
 .appbar-history .ibtn {
   color: var(--text-3);
-}
-.appbar-tab {
-  min-width: 0;
-  max-width: min(360px, 40vw);
-  height: 28px;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--text);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-.appbar-tab > .i {
-  color: var(--text-3);
-}
-.appbar-pico {
-  width: 17px;
-  height: 17px;
-  border-radius: 5px;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  color: color-mix(in srgb, var(--c) var(--pc-mix, 100%), var(--text));
-  flex-shrink: 0;
-}
-.appbar-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-shrink: 0;
 }
 .side {
   grid-column: 1;
@@ -417,17 +375,22 @@ svg.logo {
 
 .main {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  margin: 0 8px 8px 0;
+  margin: 8px 8px 8px 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--canvas-radius);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+}
+/* Collapsed, the top-left controls no longer fit inside the 52px rail, so the rail keeps the strip and the canvas sits below it. */
+.shell.collapsed .main {
+  grid-row: 2;
+  margin: 0 8px 8px 0;
 }
 .content {
   flex: 1;

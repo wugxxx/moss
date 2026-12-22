@@ -11,8 +11,10 @@
   .shell.collapsed {
     grid-template-columns: minmax(0, 1fr);
   }
-  .main {
+  .main,
+  .shell.collapsed .main {
     grid-column: 1;
+    grid-row: 2;
     margin: 0;
     border: 0;
     border-radius: 0;
@@ -32,9 +34,6 @@
   }
   .appbar-toggle {
     display: none;
-  }
-  .appbar-tab {
-    max-width: min(52vw, 360px);
   }
   .side {
     position: fixed;

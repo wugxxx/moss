@@ -2,10 +2,10 @@
 import { TODAY, diffD, esc, parse } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
 import { projectStatusMeta } from '../core/constants.js';
-import { D, S, allTasks, pColor, proj, visibleProjects } from '../core/store.js';
+import { D, S, allTasks, pColor, visibleProjects } from '../core/store.js';
 import { av } from '../ui/helpers.js';
 import { SIDE_MAX, SIDE_MIN, sideWidth } from '../core/theme.js';
-import { PINNABLE_NAV, ROUTE_ICONS, ROUTE_NAMES } from './render.js';
+import { PINNABLE_NAV, ROUTE_ICONS } from './render.js';
 import { skeleton } from './skeletons.js';
 import { pageHome } from '../pages/home.js';
 import { pageFocus } from '../pages/focus.js';
@@ -135,22 +135,7 @@ export function renderSidebar() {
 }
 
 export function renderAppbar() {
-  const u = S.ui,
-    p = u.route === 'project' ? proj(u.params.id) : null;
-  const routeIcons = {
-    home: 'house',
-    focus: 'target',
-    favorites: 'star',
-    search: 'search',
-    projects: 'folder-kanban',
-    tasks: 'list-checks',
-    completed: 'circle-check',
-    calendar: 'calendar',
-    timeline: 'chart-gantt',
-    settings: 'settings',
-  };
-  const label = p?.name || ROUTE_NAMES[u.route] || t('nav.notFound');
-  const icon = p ? `<span class="appbar-pico" style="--c:${pColor(p)}">${ic(p.icon, 12)}</span>` : ic(routeIcons[u.route] || 'house', 14);
+  const u = S.ui;
   const sideToggleLabel = u.collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar');
   const backLabel = t('nav.back');
   const forwardLabel = t('nav.forward');
@@ -163,18 +148,9 @@ export function renderAppbar() {
         <button class="ibtn ibtn-sm" data-a="forward" data-tip="${forwardLabel}" aria-label="${forwardLabel}" ${u.forward.length ? '' : 'disabled'}>${ic('arrow-right', 15)}</button>
       </div>
     </div>
-    <div class="appbar-main">
-      <div class="appbar-tab" title="${esc(label)}">
-        ${icon}
-        <span class="trunc">${esc(label)}</span>
-      </div>
-      <div class="appbar-actions">
-        <button class="btn btn-sm btn-secondary" data-a="newProject" data-tip="${t('common.newProject')}" aria-label="${t('common.newProject')}">${ic('folder-plus', 14)}<span class="hide-m">${t('common.newProject')}</span></button>
-        <button class="btn btn-sm btn-primary" data-a="newTask" data-tip="${t('common.newTask')}" aria-label="${t('common.newTask')}">${ic('plus', 14)}<span class="hide-m">${t('common.newTask')}</span></button>
-      </div>
-    </div>
   </header>`;
 }
+
 export function renderBottomNav() {
   const r = S.ui.route;
   const b = (route, label, icon, extra = '') =>
