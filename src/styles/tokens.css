@@ -91,7 +91,7 @@
   --row-h: 40px;
   --card-pad: 10px;
   --appbar-h: 48px;
-  --canvas-radius: 14px;
+  --canvas-radius: 10px;
   /* one horizontal content edge shared by breadcrumb, page headers, toolbars, lists, tables and boards */
   --gutter: 24px;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);

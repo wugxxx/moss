@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -221,23 +222,32 @@ func readPreload() string {
 }
 
 func createMainWindow(preload string) {
-	mainWindow = mygo.NewWindow(mygo.WindowOptions{
-		Title:                "Moss",
-		URL:                  "/",
-		Width:                1440,
-		Height:               920,
-		MinWidth:             780,
-		MinHeight:            600,
-		Hidden:               true,
-		BackgroundColor:      "#f6f4ef",
-		TitleBarStyle:        mygo.TitleBarHiddenInset,
-		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
-		StateKey:             "main",
+	options := mygo.WindowOptions{
+		Title:           "Moss",
+		URL:             "/",
+		Width:           1440,
+		Height:          920,
+		MinWidth:        780,
+		MinHeight:       600,
+		Hidden:          true,
+		BackgroundColor: "#f6f4ef",
+		StateKey:        "main",
 		Page: mygo.PageOptions{
 			PreloadScript:  preload,
 			TrustedOrigins: []string{"mygo://localhost"},
 		},
-	})
+	}
+	if runtime.GOOS == "darwin" {
+		// Only a frameless window takes a corner radius; its window buttons
+		// are unhidden again below.
+		options.Frameless = true
+		options.CornerRadius = 10
+		options.TrafficLightPosition = &mygo.Point{X: 16, Y: 16}
+	} else {
+		options.TitleBarStyle = mygo.TitleBarHiddenInset
+	}
+	mainWindow = mygo.NewWindow(options)
+	mygo.RunOnMain(func() { showWindowButtons(mainWindow.NativeHandle()) })
 	configurePage(mainWindow)
 	mainWindow.OnReadyToShow(mainWindow.Show)
 	mainWindow.OnClose(func(e *mygo.CloseEvent) {
