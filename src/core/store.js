@@ -98,7 +98,9 @@ export function save() {
 export function persistWorkspace() {
   try {
     const deviceState = { prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed };
-    localStorage.setItem(STORE_KEY, JSON.stringify(window.mossDesktop ? deviceState : { data: S.data, ...deviceState }));
+    const json = JSON.stringify(window.mossDesktop ? deviceState : { data: S.data, ...deviceState });
+    localStorage.setItem(STORE_KEY, json);
+    window.mossDesktop?.saveDeviceState?.(json);
   } catch (error) {
     /* Storage may be full or blocked; keep working in memory but leave a trace. */
     console.warn('Failed to persist workspace state', error);

@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import { sha256Hex } from './sha256.js';
+import type { SqlDatabase } from './sql.js';
 
 export interface Migration {
   version: number;
@@ -475,10 +475,10 @@ export const migrations: readonly Migration[] = [
 ];
 
 function migrationChecksum(migration: Migration): string {
-  return createHash('sha256').update(`${migration.version}\n${migration.name}\n${migration.sql}`).digest('hex');
+  return sha256Hex(`${migration.version}\n${migration.name}\n${migration.sql}`);
 }
 
-export function migrate(db: DatabaseSync): number {
+export function migrate(db: SqlDatabase): number {
   db.exec('BEGIN IMMEDIATE');
   try {
     db.exec(`

@@ -1,13 +1,12 @@
-import type { DatabaseSync } from 'node:sqlite';
 import type { SyncStatus } from '@moss/client';
 import type { OutboxItem, SyncRunResult, SyncTransportProvider } from '@moss/sync-core';
 import { runSyncPass } from '@moss/sync-core';
 import { applySyncTransitions, listOutbox, markSyncSucceeded, outboxCount, pendingCount, retryFailedOutbox, setSyncState, syncState } from './outbox.js';
 import { SqliteWorkspaceRepository } from './repository.js';
-import { transaction } from './sql.js';
+import { transaction, type SqlDatabase } from './sql.js';
 
 export interface SyncRunnerOptions {
-  db: DatabaseSync;
+  db: SqlDatabase;
   workspaceId: string;
   deviceId: string;
   transport?: SyncTransportProvider;

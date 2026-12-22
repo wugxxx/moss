@@ -4,3 +4,4 @@ package-lock.json
 issue.md
 public/favicon.svg
 build/icon.svg
+apps/mygo/mygo.ts

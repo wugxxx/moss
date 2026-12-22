@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./service": "./src/service.ts"
   },
   "dependencies": {
     "@moss/application": "0.1.0",

@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['**/dist/**', '**/dist-electron/**', '**/release/**', '**/node_modules/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'apps/mygo/build/**'] },
   js.configs.recommended,
   {
     rules: {
@@ -16,7 +16,7 @@ export default [
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser } },
   },
   {
-    files: ['scripts/**/*.mjs', 'apps/desktop/**/*.js'],
+    files: ['scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
