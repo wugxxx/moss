@@ -5,22 +5,22 @@
 :root {
   color-scheme: light dark;
   /* surfaces — 象牙白、鱼肚白：留住宣纸的轻微暖感 */
-  --bg: light-dark(#fffdf7, #182019);
-  --bg-side: light-dark(#faf6eb, #131a15);
-  --surface: light-dark(#fffefa, #202921);
-  --surface-2: light-dark(#f5f8f1, #29342b);
-  --surface-3: light-dark(#eaf1e4, #344037);
-  --sunken: light-dark(#f7f3e9, #151c16);
+  --bg: light-dark(#fffdf7, #1f2820);
+  --bg-side: light-dark(#faf6eb, #1a221b);
+  --surface: light-dark(#fffefa, #2f3b31);
+  --surface-2: light-dark(#f5f8f1, #39473c);
+  --surface-3: light-dark(#eaf1e4, #445347);
+  --sunken: light-dark(#f7f3e9, #1d261f);
   --overlay: light-dark(rgba(21, 35, 27, 0.28), rgba(0, 0, 0, 0.55));
   /* lines — 纸灰 */
-  --border: light-dark(#ece7dc, #303a31);
-  --border-strong: light-dark(#ddd6c9, #425044);
-  --divider: light-dark(#f2ede4, #29322a);
+  --border: light-dark(#ece7dc, #3b473d);
+  --border-strong: light-dark(#ddd6c9, #5a6b5e);
+  --divider: light-dark(#f2ede4, #2f3a31);
   /* text — 云杉绿化成的柔墨 */
   --text: light-dark(#26332b, #efeee5);
   --text-2: light-dark(#625e55, #c8c6b9);
-  --text-3: light-dark(#746c63, #a39f91);
-  --text-4: light-dark(#a0978b, #777e73);
+  --text-3: light-dark(#746c63, #b5b1a3);
+  --text-4: light-dark(#a0978b, #9aa195);
   --text-inv: light-dark(#fffef8, #15231b);
   /* accent (swappable) — 云杉绿 */
   --acc-l: #4e765f;
@@ -39,13 +39,13 @@
   --teal: light-dark(#658b7e, #a8cabb);
   --rose: light-dark(#b57970, #dab0a8);
   --orange: light-dark(#b88958, #d9b181);
-  --gray: light-dark(#81776e, #a39f91);
+  --gray: light-dark(#81776e, #b5b1a3);
   --green-soft: color-mix(in srgb, var(--green) 11%, transparent);
   --amber-soft: color-mix(in srgb, var(--amber) 12%, transparent);
   --red-soft: color-mix(in srgb, var(--red) 10%, transparent);
   /* status */
-  --st-backlog: light-dark(#a0978b, #777e73);
-  --st-todo: light-dark(#80766e, #a39f91);
+  --st-backlog: light-dark(#a0978b, #9aa195);
+  --st-todo: light-dark(#80766e, #b5b1a3);
   --st-progress: light-dark(#a88742, #d2b46f);
   --st-review: light-dark(#86738c, #c1b0cd);
   --st-done: light-dark(#4e765f, #a4bea7);
