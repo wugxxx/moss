@@ -574,16 +574,19 @@ func verifyMygoDesktopFeatures(ctx context.Context, page *mygo.Page) error {
 		click('.side .sitem[data-r="project"][data-id="' + CSS.escape(projectId) + '"]:not([data-tab])');
 		await waitFor(() => document.querySelector('.tabs .tab[data-tab="files"]'), 'project tabs');
 		click('.tabs .tab[data-tab="files"]');
-		const dropzone = await waitFor(() => document.querySelector('[data-dropzone]'), 'file dropzone');
 		if (typeof DataTransfer !== 'function' || typeof DragEvent !== 'function') throw Error('MyGo WebView does not expose DataTransfer and DragEvent');
 		const transfer = new DataTransfer();
 		const dropName = 'mygo-smoke-drag.txt';
 		const dropText = 'mygo drag and drop smoke';
 		transfer.items.add(new File([dropText], dropName, { type: 'text/plain' }));
-		dropzone.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer }));
-		const fileDropOver = dropzone.classList.contains('over');
-		if (!fileDropOver) throw Error('file dragover did not mark the dropzone as over');
-		dropzone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+			const fileDropOver = await waitFor(() => {
+				const dropzone = document.querySelector('[data-dropzone]');
+				if (!dropzone?.isConnected) return false;
+				dropzone.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+				if (!dropzone.classList.contains('over')) return false;
+				dropzone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+				return true;
+			}, 'file dragover and drop');
 		const dropped = await waitFor(async () => {
 			const next = await bridge.snapshot();
 			return next.files.find(file => file.name === dropName && file.project === projectId);
@@ -593,18 +596,24 @@ func verifyMygoDesktopFeatures(ctx context.Context, page *mygo.Page) error {
 		if (!fileDropBytesMatch) throw Error('dropped file attachment bytes changed');
 
 		click('.tabs .tab[data-tab="board"]');
-		const card = await waitFor(() => document.querySelector('.kcard[data-drag-card="' + CSS.escape(dragTaskId) + '"]'), 'drag task card');
 		const beforeTask = (await bridge.snapshot()).tasks.find(task => task.id === dragTaskId);
 		if (!beforeTask) throw Error('drag task disappeared before dragstart');
-		const cardTransfer = new DataTransfer();
-		card.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: cardTransfer }));
-		const cardDropSetData = cardTransfer.getData('text/plain') === dragTaskId;
+			let cardDropSetData = false;
+			await waitFor(() => {
+				const card = document.querySelector('.kcard[data-drag-card="' + CSS.escape(dragTaskId) + '"]');
+				const targetColumn = document.querySelector('[data-drop-col="progress"]');
+				if (!card?.isConnected || !targetColumn?.isConnected) return false;
+				const cardTransfer = new DataTransfer();
+				card.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: cardTransfer }));
+				if (cardTransfer.getData('text/plain') !== dragTaskId) return false;
+				cardDropSetData = true;
+				const rect = targetColumn.getBoundingClientRect();
+				const clientY = Math.max(rect.top + 1, rect.bottom - 2);
+				targetColumn.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: cardTransfer, clientY }));
+				targetColumn.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: cardTransfer, clientY }));
+				return true;
+			}, 'card dragstart and drop');
 		if (!cardDropSetData) throw Error('card dragstart did not write task id through DataTransfer.setData');
-		const targetColumn = await waitFor(() => document.querySelector('[data-drop-col="progress"]'), 'progress drop column');
-		const rect = targetColumn.getBoundingClientRect();
-		const clientY = Math.max(rect.top + 1, rect.bottom - 2);
-		targetColumn.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: cardTransfer, clientY }));
-		targetColumn.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: cardTransfer, clientY }));
 		const afterTask = await waitFor(async () => {
 			const next = await bridge.snapshot();
 			const task = next.tasks.find(item => item.id === dragTaskId);
