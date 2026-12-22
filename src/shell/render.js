@@ -45,6 +45,7 @@ export const ROUTE_NAMES = {
     return t('nav.settings');
   },
 };
+export const PINNABLE_NAV = ['favorites', 'completed', 'calendar', 'timeline'];
 export const ROUTE_ICONS = {
   home: 'house',
   focus: 'target',

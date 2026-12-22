@@ -626,6 +626,25 @@
   opacity: 0.45;
   pointer-events: none;
 }
+.navrow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.navrow .mi {
+  flex: 1;
+  min-width: 0;
+}
+.navrow .navpin {
+  margin-right: 4px;
+  color: var(--text-3);
+}
+.navrow .navpin.on {
+  color: var(--accent);
+}
+.navrow .navpin.on .i {
+  fill: currentColor;
+}
 .msep {
   height: 1px;
   background: var(--divider);

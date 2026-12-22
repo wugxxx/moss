@@ -4,7 +4,7 @@ import { ic } from '../core/icons.js';
 import { PRIOS, PSTAT, RECURRENCES, STATUSES } from '../core/constants.js';
 import { D, S, allTasks, labelColor, labelName, labels, me, pColor, proj, task, visibleProjects } from '../core/store.js';
 import { av, prIcon, stIcon } from '../ui/helpers.js';
-import { focusKey, render } from '../shell/render.js';
+import { focusKey, render, PINNABLE_NAV, ROUTE_ICONS } from '../shell/render.js';
 import { FIELDS, viewOf } from '../shell/view-engine.js';
 import { TCOLS, colName } from '../views/table.js';
 import { startOfWeek } from '../views/calendar.js';
@@ -309,6 +309,15 @@ export function popHtml(p) {
       style = 'width:270px';
       break;
     }
+    case 'navmore':
+      inner =
+        `<div class="mh">${tr('nav.customizeSidebar')}</div>` +
+        PINNABLE_NAV.map(r => {
+          const on = S.prefs.pinnedNav.includes(r);
+          return `<div class="navrow"><button class="mi" data-a="go" data-r="${r}">${ic(ROUTE_ICONS[r], 15)}<span class="trunc">${tr('nav.' + r)}</span></button><button class="ibtn ibtn-xs navpin ${on ? 'on' : ''}" data-a="toggleNavPin" data-v="${r}" aria-pressed="${on}" aria-label="${on ? tr('nav.unpin') : tr('nav.pin')}">${ic('pin', 14)}</button></div>`;
+        }).join('');
+      style = 'width:220px';
+      break;
     case 'ctx':
       inner = ctxMenu(p);
       break;

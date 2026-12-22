@@ -19,6 +19,7 @@ export const DEFAULT_PREFS = {
   motion: 'system',
   home: 'home',
   openTasks: 'drawer',
+  pinnedNav: [],
 };
 export function load() {
   try {

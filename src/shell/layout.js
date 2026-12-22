@@ -5,7 +5,7 @@ import { projectStatusMeta } from '../core/constants.js';
 import { D, S, allTasks, pColor, proj, visibleProjects } from '../core/store.js';
 import { av } from '../ui/helpers.js';
 import { SIDE_MAX, SIDE_MIN, sideWidth } from '../core/theme.js';
-import { ROUTE_NAMES } from './render.js';
+import { PINNABLE_NAV, ROUTE_ICONS, ROUTE_NAMES } from './render.js';
 import { skeleton } from './skeletons.js';
 import { pageHome } from '../pages/home.js';
 import { pageFocus } from '../pages/focus.js';
@@ -69,6 +69,7 @@ export function renderSidebar() {
   const doneCount = allTasks().filter(item => item.status === 'done').length;
   const projs = visibleProjects().filter(p => p.status !== 'complete');
   const inProj = u.route === 'project' ? u.params.id : null;
+  const pinned = new Set(S.prefs.pinnedNav);
   return `<nav class="side" aria-label="${t('nav.main')}">
     <div class="side-top">
       <div class="row" style="gap:2px">
@@ -83,14 +84,15 @@ export function renderSidebar() {
     <div class="side-scroll" data-keep="side">
       ${sItem('home', t('nav.home'), 'house')}
       ${sItem('focus', t('nav.focus'), 'target', { ct: dueSoon || '' })}
-      ${sItem('favorites', t('nav.favorites'), 'star', { ct: favCount || '' })}
-      ${sItem('completed', t('nav.completed'), 'circle-check', { ct: doneCount || '' })}
+      ${pinned.has('favorites') ? sItem('favorites', t('nav.favorites'), 'star', { ct: favCount || '' }) : ''}
+      ${pinned.has('completed') ? sItem('completed', t('nav.completed'), 'circle-check', { ct: doneCount || '' }) : ''}
       <div class="sgroup">
         <div class="sgroup-h">${t('nav.work')}</div>
         ${sItem('tasks', t('nav.tasks'), 'list-checks')}
         ${sItem('projects', t('nav.projects'), 'folder-kanban')}
-        ${sItem('calendar', t('nav.calendar'), 'calendar')}
-        ${sItem('timeline', t('nav.timeline'), 'chart-gantt')}
+        ${pinned.has('calendar') ? sItem('calendar', t('nav.calendar'), 'calendar') : ''}
+        ${pinned.has('timeline') ? sItem('timeline', t('nav.timeline'), 'chart-gantt') : ''}
+        <button class="sitem" data-a="pop" data-pop="navmore" aria-label="${t('nav.more')}" ${u.collapsed ? `data-tip="${t('nav.more')}" data-tip-pos="right"` : ''}>${ic('ellipsis', 16)}<span class="trunc">${t('nav.more')}</span></button>
       </div>
       <div class="sgroup" id="side-projects">
         <div class="sgroup-h"><span>${t('nav.projects')}</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newProject" data-tip="${t('common.newProject')}  P" aria-label="${t('common.newProject')}">${ic('plus', 14)}</button></div>
@@ -177,8 +179,9 @@ export function renderBottomNav() {
   const r = S.ui.route;
   const b = (route, label, icon, extra = '') =>
     `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}">${ic(icon, 19)}<span>${label}</span>${extra}</button>`;
+  const slot = PINNABLE_NAV.find(x => S.prefs.pinnedNav.includes(x)) || 'focus';
   return `<nav class="bottomnav" aria-label="${t('nav.primary')}">
-    ${b('home', t('nav.home'), 'house')}${b('tasks', t('nav.tasks'), 'list-checks')}${b('projects', t('nav.projects'), 'folder-kanban')}${b('calendar', t('nav.calendar'), 'calendar')}
+    ${b('home', t('nav.home'), 'house')}${b('tasks', t('nav.tasks'), 'list-checks')}${b('projects', t('nav.projects'), 'folder-kanban')}${b(slot, t('nav.' + slot), ROUTE_ICONS[slot])}
     <button data-a="openMnav">${ic('ellipsis', 19)}<span>${t('nav.more')}</span></button>
   </nav>`;
 }

@@ -189,6 +189,12 @@ A.toggleExpand = el => {
   S.ui.expanded[el.dataset.id] = !S.ui.expanded[el.dataset.id];
   render();
 };
+A.toggleNavPin = el => {
+  const r = el.dataset.v;
+  S.prefs.pinnedNav = S.prefs.pinnedNav.includes(r) ? S.prefs.pinnedNav.filter(x => x !== r) : [...S.prefs.pinnedNav, r];
+  save();
+  render();
+};
 A.goTasks = el => {
   const f = el.dataset.f;
   const v = viewOf('tasks');
